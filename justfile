@@ -157,8 +157,8 @@ update-ai:
           skillshare-nix
         commit_message="macos: update ai"
     else
-        # all-my-agents checks the harnesses and pushes them to its main, which
-        # llm-agents follows here.
+        # all-my-agents checks the harnesses and OmniSession and pushes them to
+        # its main, which llm-agents and pkgs.omnisession follow here.
         just --justfile "$HOME/projects/ai/all-my-agents/justfile" update-harnesses
         set -- \
           ai-quotas \

@@ -83,6 +83,8 @@
                 # lessismore: works around an upstream filter bug. Revisit when upstream keeps .ts files.
                 ast-outline = ast-outline.packages.${machine.system}.default.overrideAttrs { src = ast-outline; };
                 llm-agents = llm-agents.packages.${machine.system};
+                # Pinned and checked alongside the harnesses in all-my-agents (`just update-ai`).
+                omnisession = inputs.all-my-agents.packages.${machine.system}.omnisession;
                 flux-reconciler = flux-reconciler.packages.${machine.system}.default;
                 worktrunk = worktrunk-nix.packages.${machine.system}.default;
                 agent-browser = final.callPackage ../packages/agent-browser/package.nix { };

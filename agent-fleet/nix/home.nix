@@ -55,5 +55,6 @@
     kondor
     kubectl
     latest.cargo-clean-all
+    omnisession
   ];
 }

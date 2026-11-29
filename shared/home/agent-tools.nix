@@ -13,6 +13,7 @@
     # gog: Google Calendar and Gmail. The stable channel's version is far behind.
     latest.gogcli
     linear-cli
+    omnisession
     ramp-cli
     slackcli
   ];
