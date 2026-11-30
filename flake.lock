@@ -684,6 +684,7 @@
         "nixpkgs-latest": "nixpkgs-latest",
         "nixpkgs-rksm": "nixpkgs-rksm",
         "skillshare-nix": "skillshare-nix",
+        "telegram-mcp": "telegram-mcp",
         "tuxedo-nixos": "tuxedo-nixos",
         "worktrunk-nix": "worktrunk-nix"
       }
@@ -836,6 +837,23 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "telegram-mcp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796026018,
+        "narHash": "sha256-ydDsP2EdN6iORG6L4I1yTUZ0P/FtZT43n7ZbKI60FG4=",
+        "owner": "chigwell",
+        "repo": "telegram-mcp",
+        "rev": "87fa8151e02fabf611c2a6f0fbeb2ffaa4f2a197",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chigwell",
+        "ref": "v3.3.47",
+        "repo": "telegram-mcp",
         "type": "github"
       }
     },

@@ -147,6 +147,7 @@ update-ai:
     just update-ramp-cli
     just update-worktrunk
     just update-mbx
+    just update-release telegram-mcp
     updated_files="$root/packages/linear-cli/package.nix $root/packages/cf/package.nix $root/packages/cf/package-lock.json $root/packages/ramp-cli/package.nix"
     if [ "$(uname)" = "Darwin" ]; then
         cd macos

@@ -5,6 +5,7 @@
   ...
 }:
 {
+  imports = [ ./telegram-mcp.nix ];
   home.packages = with pkgs; [
     agent-browser
     cf
