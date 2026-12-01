@@ -34,6 +34,7 @@
 
     ripgrep
     fd
+    aqbanking
 
     # The tab strip flag gives an installed web app tabs, such as
     # all-my-agents. allowScriptsToCloseWindows lets a page close its own
