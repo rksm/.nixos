@@ -47,11 +47,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1795959514,
-        "narHash": "sha256-r58JkW3eQ4RN2bxc/7ihpERdT1iIEIdOFfxaqtk5ul0=",
+        "lastModified": 1796081058,
+        "narHash": "sha256-fewKLTOAQErgBi9+knPztLeumVv+qxpYy8nmLnz7sCM=",
         "owner": "aeroxy",
         "repo": "ast-outline",
-        "rev": "abbf490272acca1e1cf9c2127cf19eab035db28b",
+        "rev": "dceb0c7770e55e36754ddc8edd458b1f88276d41",
         "type": "github"
       },
       "original": {
@@ -843,16 +843,16 @@
     "telegram-mcp": {
       "flake": false,
       "locked": {
-        "lastModified": 1796026018,
-        "narHash": "sha256-ydDsP2EdN6iORG6L4I1yTUZ0P/FtZT43n7ZbKI60FG4=",
+        "lastModified": 1796059997,
+        "narHash": "sha256-/rYrxLwgMOgwccvB22Wy16m9RCceqAyRownYvO4k20o=",
         "owner": "chigwell",
         "repo": "telegram-mcp",
-        "rev": "87fa8151e02fabf611c2a6f0fbeb2ffaa4f2a197",
+        "rev": "238fd1a1427db80ada4019e1da3315c446db83b2",
         "type": "github"
       },
       "original": {
         "owner": "chigwell",
-        "ref": "v3.3.47",
+        "ref": "v3.3.50",
         "repo": "telegram-mcp",
         "type": "github"
       }
