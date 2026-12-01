@@ -63,8 +63,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   )
   + ''
     mkdir -p $out/share/linear-cli/skills/linear-cli
-    cp -r $skillSource/skills/linear-cli/SKILL.md $skillSource/skills/linear-cli/references \
-      $out/share/linear-cli/skills/linear-cli/
+    # Since 4.0 the skill is a stub that defers to `linear skill show`.
+    cp $skillSource/skills/linear-cli/SKILL.md $out/share/linear-cli/skills/linear-cli/
     runHook postInstall
   '';
 
@@ -72,7 +72,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   installCheckPhase = ''
     runHook preInstallCheck
     test -f $out/share/linear-cli/skills/linear-cli/SKILL.md
-    test -d $out/share/linear-cli/skills/linear-cli/references
     runHook postInstallCheck
   '';
 
