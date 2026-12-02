@@ -180,6 +180,9 @@ in
     settings = {
       PasswordAuthentication = false;
       PermitRootLogin = "prohibit-password";
+      # all-my-agents shares one SSH connection per machine for all its
+      # commands, transcript reads, and streams (the default is 10).
+      MaxSessions = 64;
     };
   };
 
