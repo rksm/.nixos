@@ -17,6 +17,12 @@
   ];
 
   home.stateVersion = "25.05";
+
+  # Copy the apps of home.packages, such as Ama and Emacs, into
+  # ~/Applications/Home Manager Apps instead of linking them there: Spotlight
+  # skips links into the Nix store.
+  targets.darwin.copyApps.enable = true;
+  targets.darwin.linkApps.enable = false;
   home.username = "${user}";
   home.homeDirectory = "/Users/${user}";
 
