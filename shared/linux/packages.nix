@@ -36,13 +36,7 @@
     fd
     aqbanking
 
-    # The tab strip flag gives an installed web app tabs, such as
-    # all-my-agents. allowScriptsToCloseWindows lets a page close its own
-    # tab after a navigation, for the dashboard's C-x k; every site gets it.
-    # See docs/keys.org in the all-my-agents repo.
-    (pkgs.latest.google-chrome.override {
-      commandLineArgs = "--enable-features=DesktopPWAsTabStrip --blink-settings=allowScriptsToCloseWindows=true";
-    })
+    pkgs.latest.google-chrome
 
     pulseaudio
     easyeffects

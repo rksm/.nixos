@@ -1,6 +1,6 @@
 # all-my-agents: the dashboard that runs coding agents itself, without Herdr. It
 # runs as a user service, with its config, the programs for its prompt box's
-# suggestions, its address on the tailnet, and the Chrome app that opens it.
+# suggestions, its address on the tailnet, and Ama, the desktop app that opens it.
 # Its package also puts `ama` on the PATH, which starts and drives the agents.
 {
   inputs,
@@ -11,12 +11,6 @@
   ...
 }:
 let
-  # The ID of the dashboard's Chrome app, from Chrome's Install button on that
-  # machine. A machine without one gets no all-my-agents-app.
-  chromeAppIds = {
-    storm = "aknnjneghhffoemkollojblhcnplmkdb";
-  };
-
   # The machines that serve local models for the dashboard's ghost text. They
   # need an NVIDIA GPU with about 9 GB free.
   llamaMachines = [ "storm" ];
@@ -114,6 +108,9 @@ in
       services.all-my-agents = {
         enable = true;
         session = machine;
+        # Ama, the desktop app (APP.org in the repo): `ama app`, and the
+        # desktop entry "Ama".
+        app.enable = true;
         # tailscale-serve-all-my-agents above forwards this name.
         tailnet = {
           host = "${machine}.taileff843.ts.net:8443";
@@ -131,13 +128,6 @@ in
         # server, for the suggestions in the prompt box. The service finds it on
         # PATH. It uses the login that Emacs's copilot-login made.
         pkgs.copilot-language-server
-      ]
-      # Opens the dashboard's Chrome app. google-chrome-stable comes from PATH,
-      # with the flags of ./packages.nix.
-      ++ lib.optional (chromeAppIds ? ${machine}) (
-        pkgs.writeShellScriptBin "all-my-agents-app" ''
-          exec google-chrome-stable --profile-directory=Default --app-id=${chromeAppIds.${machine}} "$@"
-        ''
-      );
+      ];
     };
 }
