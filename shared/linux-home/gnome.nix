@@ -48,6 +48,13 @@ in
         show-screen-recording-ui = [ "<Shift><Super>5" ];
         switch-to-application-1 = [ ]; # free Super + 1
         switch-to-application-2 = [ ]; # free Super + 2
+        switch-to-application-3 = [ ]; # free Super + 3
+        switch-to-application-4 = [ ]; # free Super + 4
+        switch-to-application-5 = [ ]; # free Super + 5
+        switch-to-application-6 = [ ]; # free Super + 6
+        switch-to-application-7 = [ ]; # free Super + 7
+        switch-to-application-8 = [ ]; # free Super + 8
+        switch-to-application-9 = [ ]; # free Super + 9
         toggle-application-view = [ "" ]; # unbind Super + A
         toggle-quick-settings = [ "" ]; # unbind Super + S
         toggle-message-tray = [ "" ]; # unbind Super + m, Super + v
