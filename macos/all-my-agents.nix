@@ -18,6 +18,9 @@ in
   services.all-my-agents = {
     enable = true;
     session = machine;
+    # Ama, the desktop app: Ama.app in ~/Applications/Home Manager Apps, and
+    # `ama app`.
+    app.enable = true;
   };
 
   # The session of `ama agent start` in a shell, so that the new agent shows in
