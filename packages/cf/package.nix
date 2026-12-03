@@ -23,8 +23,8 @@ buildNpmPackage (finalAttrs: {
   skillSource = fetchFromGitHub {
     owner = "cloudflare";
     repo = "skills";
-    rev = "5611bbb34c1343d4dd8f68b86a0300bfbd753b05";
-    hash = "sha256-CiJElxcIcnIGQjbkExTy/Ssf81Fmyq4bVr5X1X3X3lc=";
+    rev = "47dfc2ce969bf62acf8bc231198ade4bb02712e0";
+    hash = "sha256-Ra59sHgdF0jZqfqTikWYHsaGqqMeBdJ0hy3Ms62cxAY=";
   };
 
   # The npm tarball ships no lockfile. Its devDependencies only built the
