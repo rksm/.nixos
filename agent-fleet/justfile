@@ -337,9 +337,12 @@ _switch host:
     set -euo pipefail
     ip=$(just _host-ip {{ host }})
     export NIX_SSHOPTS='-i {{ ssh_key }} -o IdentitiesOnly=yes -o ControlMaster=no -o ControlPath=none -o UserKnownHostsFile={{ known_hosts }} -o StrictHostKeyChecking=accept-new'
+    # The hosts fetch what the caches hold themselves, which is faster than
+    # uploading it from home. storm sends only what it built.
     nixos-rebuild switch \
         --flake "..#{{ host }}" \
         --target-host "robert@$ip" \
+        --use-substitutes \
         --sudo
 
 # Copy and activate the current Nix flake.
