@@ -14,8 +14,46 @@ in
   programs = {
     firefox = {
       enable = true;
-      package = pkgs.latest.firefox;
+      # Unsandbox AutoConfig so autoConfig below can register window keybindings.
+      package = pkgs.latest.firefox.override {
+        extraAutoConfig = ''
+          pref("general.config.sandbox_enabled", false);
+        '';
+      };
       languagePacks = [ "en-US" "de" ];
+
+      # Bind Ctrl+Y to open a new tab at the end of the tab strip (ungrouped),
+      # complementing native browser.tabs.insertAfterCurrent (Ctrl+T).
+      autoConfig = ''
+        try {
+          Services.obs.addObserver((win) => {
+            if (!win?.gBrowser || !win?.document) {
+              return;
+            }
+            const doc = win.document;
+            if (doc.getElementById("nixos-new-tab-at-end-keyset")) {
+              return;
+            }
+            const keyset = doc.createXULElement("keyset");
+            keyset.id = "nixos-new-tab-at-end-keyset";
+            const key = doc.createXULElement("key");
+            key.id = "nixos-new-tab-at-end-key";
+            key.setAttribute("modifiers", "accel");
+            key.setAttribute("key", "Y");
+            key.addEventListener("command", () => {
+              const tab = win.gBrowser.addTrustedTab(win.BROWSER_NEW_TAB_URL, {
+                tabIndex: win.gBrowser.tabs.length,
+              });
+              win.gBrowser.selectedTab = tab;
+              win.gURLBar.select();
+            });
+            keyset.appendChild(key);
+            doc.documentElement.appendChild(keyset);
+          }, "browser-delayed-startup-finished");
+        } catch (e) {
+          Cu.reportError(e);
+        }
+      '';
 
       /* ---- POLICIES ---- */
       # Check about:policies#documentation for options.
@@ -118,6 +156,11 @@ in
           "browser.newtabpage.activity-stream.showSponsoredTopSites" = lock-false;
           "sidebar.revamp" = { Value = true; Status = "default"; };
           "sidebar.verticalTabs" = { Value = true; Status = "default"; };
+          # Open new tabs natively after the current tab at creation time
+          # (avoids vertical tab bar scrolling to the bottom when an extension
+          # moves the tab after creation). Use Ctrl+Y (autoConfig above) to
+          # open a new tab at the end of the tab strip.
+          "browser.tabs.insertAfterCurrent" = { Value = true; Status = "default"; };
         };
       };
     };
