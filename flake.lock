@@ -27,11 +27,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796377210,
-        "narHash": "sha256-14EpbL8uo7Drh/luDYMLoM/Ke7gFWRqWb4tgTE/ngX4=",
+        "lastModified": 1796470727,
+        "narHash": "sha256-FBc2sfqZBSwOsgP6pvfZXNGxKgFvL8KpFjDjS2oWrTI=",
         "ref": "refs/heads/main",
-        "rev": "ddf62fba1d274d3eda173088b2659f5a9a1eeda0",
-        "revCount": 1576,
+        "rev": "4043029cc5f1bfa30942110515963104b2cbe1ae",
+        "revCount": 1599,
         "type": "git",
         "url": "ssh://git@github.com/rksm/all-my-agents"
       },
@@ -395,11 +395,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1796329380,
-        "narHash": "sha256-1EucZyuO+EhI1OxoDvDJxL9dv7p+XvJdpcUV91kf5D8=",
+        "lastModified": 1796462093,
+        "narHash": "sha256-2Y7ZSKiwyNrK1HJtSQx3KmEa4Z5Os/JBnI2UbyefsLc=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "6a857f7c6d24407ac519eb96cbce9e198db4894b",
+        "rev": "f13fb60be805d5039c7d70e0b8333e2ca540d802",
         "type": "github"
       },
       "original": {
@@ -415,16 +415,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796150202,
-        "narHash": "sha256-/2z/ljGt6iH278CbXodL8AuCpYLfvqBi2+XwU7uVZXE=",
+        "lastModified": 1796396664,
+        "narHash": "sha256-MaVZDSiOjx7CKoGufHCTRp2OBPh4LwwEGT9jJwvlxN0=",
         "owner": "jdx",
         "repo": "mr-boxington",
-        "rev": "97d83bf6bee6ea1b9d8d594c4c5c1acbe013ce27",
+        "rev": "5fdee4207f457ac3fdc52e279cb72b64630abc64",
         "type": "github"
       },
       "original": {
         "owner": "jdx",
-        "ref": "v1.32.0",
+        "ref": "v2.0.0",
         "repo": "mr-boxington",
         "type": "github"
       }
@@ -730,11 +730,11 @@
         "nixpkgs": "nixpkgs_8"
       },
       "locked": {
-        "lastModified": 1796364960,
-        "narHash": "sha256-O5ZvfcrM8QHE5VHbARyVVvvnO7J5E2DuH4HQvno4UoI=",
+        "lastModified": 1796451309,
+        "narHash": "sha256-fAx2bBkO0Vs+tcV9DZ3/VpRxt1dFi7lUZKsiCB+E3tg=",
         "owner": "hypervideo",
         "repo": "skillshare-nix",
-        "rev": "1098a0911074e502211a10eaed2ed4755bfa3146",
+        "rev": "7af903cf194006c52396373b0f354cf0c597c655",
         "type": "github"
       },
       "original": {

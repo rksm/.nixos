@@ -36,7 +36,7 @@
     worktrunk-nix.url = "github:max-sixty/worktrunk/v0.83.0";
     telegram-mcp.url = "github:chigwell/telegram-mcp/v3.3.59";
     telegram-mcp.flake = false;
-    mr-boxington.url = "github:jdx/mr-boxington/v1.32.0";
+    mr-boxington.url = "github:jdx/mr-boxington/v2.0.0";
     mr-boxington.inputs.nixpkgs.follows = "nixpkgs";
     ai-quotas = {
       url = "github:rksm/ai-quotas";
