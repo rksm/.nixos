@@ -21,6 +21,9 @@ in
     # Ama, the desktop app: Ama.app in ~/Applications/Home Manager Apps, and
     # `ama app`.
     app.enable = true;
+    # The routines' timer (ROUTINES.org in the repo): a launchd agent runs
+    # `ama routine tick` each minute while Robert is logged in.
+    routines.enable = true;
   };
 
   # The session of `ama agent start` in a shell, so that the new agent shows in
