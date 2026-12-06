@@ -68,9 +68,6 @@ serve-cliproxyapi host:
 build-abort-on-warn:
     just switch build --option abort-on-warn --show-trace
 
-update-moshi:
-    nix shell --inputs-from . nixpkgs#curl -c ./custom/moshi-hook/update.sh
-
 update-agent-browser:
     nix shell --inputs-from . nixpkgs#python3 -c python3 packages/agent-browser/update.py
 
@@ -115,9 +112,6 @@ test-computer-use *args:
     check_state=$(mktemp -d)
     trap 'rm -rf -- "$check_state"' EXIT
     XDG_STATE_HOME="$check_state" nix develop .#computer-use -c "$desktop_package/bin/computer-use-separate" --run python3 "$HOME/workspace/packages/computer-use-linux/check-session.py" "$host_bus_id" "$@"
-
-pair-moshi:
-    @./custom/moshi-hook/pair.sh
 
 # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 

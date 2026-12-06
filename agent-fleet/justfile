@@ -275,10 +275,8 @@ _sync host:
         shared/linux/herdr.nix \
         macos/herdr-skill.nix \
         macos/patches/herdr-skill-preferences.patch \
-        shared/linux/moshi.nix \
         shared/linux/nix.nix \
         shared/linux/syncthing.nix \
-        custom/moshi-hook/ \
         "$staging/"
 
     ssh=(
@@ -594,14 +592,6 @@ _build host:
 # Update every Nix flake input.
 update-inputs:
     nix flake update --flake ..
-
-# Update the pinned Moshi hook release.
-update-moshi:
-    just --justfile ../justfile update-moshi
-
-# Pair one fleet host with the Moshi phone app.
-pair-moshi host:
-    @./scripts/pair-moshi "{{ host }}"
 
 # Provision or resume burst worker agent-2 (newest snapshot or debian-12) and prefer it on agent-1.
 burst-on image="" fresh="false":

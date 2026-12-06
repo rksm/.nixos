@@ -6,7 +6,6 @@
 }:
 
 let
-  moshiHook = pkgs.callPackage ../../custom/moshi-hook { };
   piPackages = [
     "git:github.com/DietrichGebert/ponytail"
     "npm:pi-agent-browser-native@${pkgs.agent-browser.piAgentBrowserNativeVersion}"
@@ -35,7 +34,6 @@ let
         --prefix PATH : ${
           lib.makeBinPath [
             pkgs.agent-browser
-            moshiHook
             pkgs.bun
             pkgs.git
             pkgs.herdr
@@ -141,7 +139,6 @@ in
         PI_CODING_AGENT_DIR="${piAgentDir}" ${pi}/bin/pi install "$package"
       done
 
-      PI_CODING_AGENT_DIR="${piAgentDir}" ${moshiHook}/bin/moshi-hook install --target pi
       PI_CODING_AGENT_DIR="${piAgentDir}" ${pkgs.llm-agents.rtk}/bin/rtk init --agent pi --global
     fi
   '';

@@ -202,7 +202,6 @@
             disko.nixosModules.disko
             ./agent-fleet/nix/disk-config.nix
             ./agent-fleet/nix/configuration.nix
-            ./shared/linux/moshi.nix
             { networking.hostName = machine; }
           ];
         }

@@ -5,6 +5,8 @@
     isNormalUser = true;
     description = "${user} account";
     extraGroups = [ "networkmanager" "wheel" "docker" "fuse" ];
+    # Start user services at boot, without a login session, such as all-my-agents and Herdr.
+    linger = true;
     openssh.authorizedKeys.keys = [
       # home-ai: restic backups from khoone-1, SFTP only
       "restrict,command=\"internal-sftp\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINcLGs5j9uoHFA6efCURs4cO17J637rJ2mOLip1cYNbg restic khoone-1 -> storm"

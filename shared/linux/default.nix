@@ -9,7 +9,6 @@
     ./users.nix
     ./packages.nix
     ./ssh.nix
-    ./moshi.nix
     ./herdr.nix
     ./all-my-agents.nix
     ./docker.nix
