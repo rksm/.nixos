@@ -203,8 +203,6 @@ update-ai:
     fi
 
     skillshare sync --all
-    # This also bootstraps missing host plugins.
-    just --justfile "$HOME/projects/ai/lessismore/justfile" sync
 
     # The switch keeps the old herdr server running. Restart it when it runs a
     # different build than the installed one. This kills all panes, so it runs last.

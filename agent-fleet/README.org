@@ -67,9 +67,7 @@ just deploy agent-1
 credentials to =/etc/nixos= on the server. It also copies the Syncthing password
 hash. The recipe writes all three files as =root:root= with mode =0600=. It then
 activates the configuration and refreshes the agent hooks. It also publishes
-the Skillshare skills and installs or refreshes the ~lessismore~ plugin.
-
-The first ~lessismore~ refresh bootstraps Codex, Claude, and Grok automatically. The refresh trusts a new Grok installation as part of this explicit update. Codex still requires manual hook trust through =/hooks= on each host.
+the Skillshare skills.
 
 NixOS keeps Tailscale running. Browser authorization during =just install= joins a new server to the tailnet once. Later deployments preserve that identity.
 
@@ -254,7 +252,7 @@ Commands that take =HOST= accept one hostname or a comma-separated list. Omit
 | =just install HOST=            | Replace the base image with NixOS            |
 | =just deploy HOST=             | Copy and activate the Nix flake              |
 | =just ensure-agent-hooks HOST= | Install the Herdr hooks and RTK Claude hook  |
-| =just sync-ai-resources HOST=  | Refresh Skillshare and ~lessismore~          |
+| =just sync-ai-resources HOST=  | Refresh Skillshare                           |
 | =just ssh HOST=                | Open a user shell                            |
 | =just sync-auth HOST=          | Copy Codex and Claude OAuth files            |
 | =just syncthing-id HOST=       | Print the Syncthing device ID for a host     |

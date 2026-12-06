@@ -385,7 +385,7 @@ _ensure-agent-hooks host:
     rtk init --global --hook-only --auto-patch
     REMOTE
 
-# Publish Skillshare and refresh lessismore on each host.
+# Publish Skillshare on each host.
 sync-ai-resources host="":
     just _for-hosts _sync-ai-resources "$@"
 
@@ -407,13 +407,7 @@ _sync-ai-resources host:
         echo "The Skillshare source has not synced to this host." >&2
         exit 1
     fi
-    if [[ ! -f "$HOME/projects/ai/lessismore/justfile" ]]; then
-        echo "The lessismore source has not synced to this host." >&2
-        exit 1
-    fi
     skillshare sync --all
-    # This also bootstraps missing host plugins.
-    just --justfile "$HOME/projects/ai/lessismore/justfile" sync
     REMOTE
 
 # Join the selected new hosts to the tailnet (unattended via tailscale-auth.key, or pass --interactive).
