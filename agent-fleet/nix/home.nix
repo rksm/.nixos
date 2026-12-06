@@ -26,6 +26,18 @@
     routines.enable = machine == "agent-1";
   };
 
+  # ama's config on agent-1 holds only what the routines' messages to Robert
+  # need: the Telegram bot's token, which `just sync` of agent-fleet places,
+  # and the dashboard's address for the links.
+  xdg.configFile."all-my-agents/config.yaml" = lib.mkIf (machine == "agent-1") {
+    text = ''
+      routines:
+        telegram:
+          token-file: /etc/nixos/shared/secrets/telegram-roberts-ai-bot.key
+        dashboard: https://storm.taileff843.ts.net:8443
+    '';
+  };
+
   services.agent-files = {
     enable = true;
     bucket = "agent-files";
