@@ -27,11 +27,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796514210,
-        "narHash": "sha256-HW7XiQBmHzfCYhacK1gE4M31+ydWtr3NGt249ncWGMs=",
+        "lastModified": 1796554699,
+        "narHash": "sha256-zN4BCORzsyw5VEZ3ALzDWyXvV7L3l5vvBIYbrBjL6OE=",
         "ref": "refs/heads/main",
-        "rev": "1077cf67ed7154421b7263e121dca67e0ddf06fc",
-        "revCount": 1843,
+        "rev": "0c16d8dc5ec2a905d9ed9a099e1454a7c5c333e9",
+        "revCount": 1915,
         "type": "git",
         "url": "ssh://git@github.com/rksm/all-my-agents"
       },
@@ -313,11 +313,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1795189984,
-        "narHash": "sha256-PZFaVGtsPDIe/kzEmXQlqVnnqqPFrRgl/Adar5zZRsk=",
+        "lastModified": 1796486596,
+        "narHash": "sha256-Q2wiHt7J6YGtKypS9/vZUZhQm1IT0B4Q9DYQkdh8+o8=",
         "owner": "rksm",
         "repo": "herdr",
-        "rev": "a71056a4382a45ba515bedd0b917edd222d98d2d",
+        "rev": "f0e806ccf36b40f4a370267ed4e09c61fc53d38e",
         "type": "github"
       },
       "original": {
@@ -395,11 +395,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1796462093,
-        "narHash": "sha256-2Y7ZSKiwyNrK1HJtSQx3KmEa4Z5Os/JBnI2UbyefsLc=",
+        "lastModified": 1796539101,
+        "narHash": "sha256-GdbvJgIiMohnFfsPAjgdZemY50qJgypTSupd6pDVfns=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "f13fb60be805d5039c7d70e0b8333e2ca540d802",
+        "rev": "08b7e31f36a9e1edbbe03075e53bf384193cb41d",
         "type": "github"
       },
       "original": {
@@ -431,11 +431,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796090349,
-        "narHash": "sha256-5srci57zsJ5GoJXaLjCpxTUI/D8FJTt+uDCcC4gMcC0=",
+        "lastModified": 1796122893,
+        "narHash": "sha256-yWdn0ZJynCd2MH6Phnh4CBRNBgvkEQt07eGAvPh0yQ8=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+        "rev": "0239e8531fa85b5e6c75eb4bac462c20a9aae230",
         "type": "github"
       },
       "original": {
@@ -836,16 +836,16 @@
     "telegram-mcp": {
       "flake": false,
       "locked": {
-        "lastModified": 1796311067,
-        "narHash": "sha256-bpPysWdavSvHHDQ9l2X9VRhR28BsuhaB1J1IsYTE2cM=",
+        "lastModified": 1796551096,
+        "narHash": "sha256-aZBIpoHX00QJjmrPTfTxSCpb+AmsqxN0ssnkVgQCh0Q=",
         "owner": "chigwell",
         "repo": "telegram-mcp",
-        "rev": "b2b386d94794752fb212c97e0bc734c7c1b50125",
+        "rev": "4fa823485e8de697714693a326c917f9efaceae4",
         "type": "github"
       },
       "original": {
         "owner": "chigwell",
-        "ref": "v3.3.59",
+        "ref": "v3.3.61",
         "repo": "telegram-mcp",
         "type": "github"
       }
