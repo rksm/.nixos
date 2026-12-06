@@ -27,11 +27,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796554699,
-        "narHash": "sha256-zN4BCORzsyw5VEZ3ALzDWyXvV7L3l5vvBIYbrBjL6OE=",
+        "lastModified": 1796580037,
+        "narHash": "sha256-cLX64u+GlP3p/8kA3mCvd2VwUXiIgyNRn17mgGCaLmM=",
         "ref": "refs/heads/main",
-        "rev": "0c16d8dc5ec2a905d9ed9a099e1454a7c5c333e9",
-        "revCount": 1915,
+        "rev": "184c3c6b445a06e2e6c63b915529f55b064e64ef",
+        "revCount": 2158,
         "type": "git",
         "url": "ssh://git@github.com/rksm/all-my-agents"
       },
