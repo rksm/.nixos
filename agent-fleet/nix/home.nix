@@ -1,4 +1,5 @@
 {
+  inputs,
   lib,
   machine,
   pkgs,
@@ -12,7 +13,18 @@
     ../../shared/home/pi.nix
     # The reviews run as agents in Herdr panes.
     ../../shared/home/pi-herdr.nix
+    # all-my-agents' module, for the routines' timer below.
+    inputs.all-my-agents.homeManagerModules.default
   ];
+
+  # Routines of all-my-agents (ROUTINES.org in its repo): a user timer runs
+  # `ama routine tick` each minute. agent-1 is always on, so the first
+  # routine, infra-guard, runs there. No dashboard runs on the fleet, so
+  # `enable` stays off.
+  services.all-my-agents = {
+    session = machine;
+    routines.enable = machine == "agent-1";
+  };
 
   services.agent-files = {
     enable = true;
