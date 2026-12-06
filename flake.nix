@@ -69,6 +69,7 @@
     let
       system = "x86_64-linux";
       user = "robert";
+      codex = import ./packages/codex/package.nix llm-agents.packages.${system}.codex;
       # The upstream module still uses the old NixOS driver option name.
       tuxedoModuleSource = nixpkgs.legacyPackages.${system}.applyPatches {
         name = "tuxedo-nixos";
@@ -112,7 +113,7 @@
         # the crate embeds with include_str!. Build from the full source.
         # lessismore: works around an upstream filter bug. Revisit when upstream keeps .ts files.
         ast-outline = ast-outline.packages.${system}.default.overrideAttrs { src = ast-outline; };
-        llm-agents = llm-agents.packages.${system};
+        llm-agents = llm-agents.packages.${system} // { inherit codex; };
         # Pinned and checked alongside the harnesses in all-my-agents (`just update-ai`).
         omnisession = inputs.all-my-agents.packages.${system}.omnisession;
         flux-reconciler = flux-reconciler.packages.${system}.default;
@@ -225,6 +226,7 @@
       };
 
       packages.${system} = {
+        inherit codex;
         omnisession = inputs.all-my-agents.packages.${system}.omnisession;
         inherit
           agent-browser

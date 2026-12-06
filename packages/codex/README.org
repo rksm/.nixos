@@ -1,0 +1,20 @@
+#+TITLE: Maintain the Codex fork-cache patch
+
+Run ~just check-codex-fork-cache~ from the root of this repo. It uses the current platform's flake lock. ~just update-ai~ runs the same check after updating the lock and before switching.
+
+The check starts stock Codex with an empty home and a local model stand-in. It inspects the first request from a direct fork, a nested fork, a restarted fork and a spawned agent over HTTP and WebSocket. Each keeps its own thread ID and sends the family root's cache ID in both the HTTP header and the request body.
+
+* Decide whether to keep the patch
+
+- If stock Codex sends the wrong cache ID, the checker returns 42. The update then builds the package from [[file:package.nix][package.nix]] and checks it. If both steps succeed, carry the patch forward.
+- If stock Codex passes, select stock for that release. If the other platform still needs the patch, narrow its condition in ~package.nix~ to the affected releases. Once stock passes on both platforms, run ~git rm packages/codex/family.patch~. Keep the check so it catches a future regression.
+- If the fixture fails to start a thread, resume it or observe its requests, inspect the new app-server protocol and fix the fixture. Verify that it still catches a known broken release. A fixture error leaves the need for the patch undecided.
+
+* Repair or restore the patch
+
+1. Read the candidate's existing patches and unpack its pinned source. From the platform's flake directory, run ~nix build --inputs-from . --no-link --print-out-paths llm-agents#codex.src~ to fetch the source and find its path. Use a scratch checkout and work from the same directory as the upstream package's patch phase (for 0.172.0, ~codex-rs~).
+2. Start from the last working ~packages/codex/family.patch~ in Git. Apply the upstream package's patches first and commit that base in the scratch checkout. Use ~git apply --reject~ with the old patch to see which hunks need repair. Port the remaining change so a fork saves its source's effective cache ID, a resumed fork reads it, and a spawned agent inherits it. Preserve thread IDs, usage metadata and explicit cache-key overrides.
+3. From ~codex-rs~, write ~git diff --relative HEAD -- .~ to ~packages/codex/family.patch~ in this repo. Include the native regression tests. Stage the patch by name so Nix sees it. The package appends it to the upstream patches during the build.
+4. Run ~just check-codex-fork-cache~. Check both stock and the package selected for installation. Commit the repair and run ~just update-ai~ again.
+
+The local check measures the IDs Codex sends. For a provider cache measurement, use synthetic histories and compare cached input tokens on the first branch request.

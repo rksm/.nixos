@@ -137,6 +137,9 @@ update-with-codex:
       -c 'model_reasoning_effort="xhigh"' \
       exec 'I want you to run `just update-ai && just agent-fleet-deploy`. If you run into any issues, fix them and continue. Repeat until the update and deployments are successful. Should the host `tuxedo` be online, please also run `just switch-remote tuxedo` afterwards. Finally, give me a summary of what was updated and deployed, and any issues you encountered and how you resolved them. Include token usage and approximate cost of the run.'
 
+check-codex-fork-cache:
+    bash packages/codex/check-update.sh
+
 update-ai:
     #!/usr/bin/env sh
     set -e
@@ -172,6 +175,7 @@ update-ai:
     fi
 
     nix flake update "$@"
+    just --justfile "$root/justfile" check-codex-fork-cache
     updated_files="$updated_files flake.nix flake.lock"
     if [ "$(uname)" != "Darwin" ]; then
         just update-agent-browser

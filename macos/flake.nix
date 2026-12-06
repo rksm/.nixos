@@ -64,6 +64,7 @@
 
     let
       user = "robert";
+      codex = system: import ../packages/codex/package.nix llm-agents.packages.${system}.codex;
       machines = [
         {
           name = "airy";
@@ -84,7 +85,7 @@
                 # the crate embeds with include_str!. Build from the full source.
                 # lessismore: works around an upstream filter bug. Revisit when upstream keeps .ts files.
                 ast-outline = ast-outline.packages.${machine.system}.default.overrideAttrs { src = ast-outline; };
-                llm-agents = llm-agents.packages.${machine.system};
+                llm-agents = llm-agents.packages.${machine.system} // { codex = codex machine.system; };
                 # Pinned and checked alongside the harnesses in all-my-agents (`just update-ai`).
                 omnisession = inputs.all-my-agents.packages.${machine.system}.omnisession;
                 flux-reconciler = flux-reconciler.packages.${machine.system}.default;
@@ -142,6 +143,7 @@
 
     {
       inherit darwinConfigurations;
+      packages.aarch64-darwin.codex = codex "aarch64-darwin";
 
       devShells.aarch64-darwin.default =
         let pkgs = nixpkgs-darwin.legacyPackages.aarch64-darwin;
