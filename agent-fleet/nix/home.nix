@@ -28,12 +28,14 @@
 
   # ama's config on agent-1 holds only what the routines' messages to Robert
   # need: the Telegram bot's token, which `just sync` of agent-fleet places,
-  # and the dashboard's address for the links.
+  # the chat, and the dashboard's address for the links.
   xdg.configFile."all-my-agents/config.yaml" = lib.mkIf (machine == "agent-1") {
     text = ''
       routines:
         telegram:
           token-file: /etc/nixos/shared/secrets/telegram-roberts-ai-bot.key
+          # Robert's private chat with the bot.
+          chat: 6037271369
         dashboard: https://storm.taileff843.ts.net:8443
     '';
   };
