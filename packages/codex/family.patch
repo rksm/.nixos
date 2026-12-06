@@ -1,5 +1,5 @@
 diff --git a/app-server/src/external_agent_migration/session_importer.rs b/app-server/src/external_agent_migration/session_importer.rs
-index 1a3613b..1631c2d 100644
+index 3a03c5df..951f186e 100644
 --- a/app-server/src/external_agent_migration/session_importer.rs
 +++ b/app-server/src/external_agent_migration/session_importer.rs
 @@ -470,6 +470,7 @@ impl ExternalAgentSessionImporter {
@@ -11,7 +11,7 @@ index 1a3613b..1631c2d 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/app-server/tests/common/rollout.rs b/app-server/tests/common/rollout.rs
-index e782382..d7bfc21 100644
+index e7823824..d7bfc213 100644
 --- a/app-server/tests/common/rollout.rs
 +++ b/app-server/tests/common/rollout.rs
 @@ -259,6 +259,7 @@ fn create_fake_rollout_with_source_and_parent_thread_id(
@@ -31,7 +31,7 @@ index e782382..d7bfc21 100644
          forked_from_id: None,
          forked_from_ordinal_exclusive: None,
 diff --git a/app-server/tests/suite/conversation_summary.rs b/app-server/tests/suite/conversation_summary.rs
-index a1b6ee7..fcea40d 100644
+index 2747b2e4..8d4c3d72 100644
 --- a/app-server/tests/suite/conversation_summary.rs
 +++ b/app-server/tests/suite/conversation_summary.rs
 @@ -126,6 +126,7 @@ async fn get_conversation_summary_by_thread_id_reads_pathless_store_thread() ->
@@ -43,7 +43,7 @@ index a1b6ee7..fcea40d 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/app-server/tests/suite/v2/remote_thread_store.rs b/app-server/tests/suite/v2/remote_thread_store.rs
-index 6252312..e5d84a2 100644
+index 7799701e..4b40060b 100644
 --- a/app-server/tests/suite/v2/remote_thread_store.rs
 +++ b/app-server/tests/suite/v2/remote_thread_store.rs
 @@ -289,6 +289,7 @@ async fn thread_list_repeated_cursor_returns_internal_error() -> Result<()> {
@@ -54,7 +54,7 @@ index 6252312..e5d84a2 100644
              thread_id,
              extra_config: None,
              forked_from_id: None,
-@@ -541,6 +542,7 @@ async fn thread_delete_with_non_local_thread_store_does_not_create_local_persist
+@@ -542,6 +543,7 @@ async fn thread_delete_with_non_local_thread_store_does_not_create_local_persist
              creator_user_id: None,
              creator_account_id: None,
              session_id: unloaded_thread_id.into(),
@@ -63,7 +63,7 @@ index 6252312..e5d84a2 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/app-server/tests/suite/v2/thread_fork.rs b/app-server/tests/suite/v2/thread_fork.rs
-index 7da78ea..1ad169e 100644
+index 3c402243..49f050ac 100644
 --- a/app-server/tests/suite/v2/thread_fork.rs
 +++ b/app-server/tests/suite/v2/thread_fork.rs
 @@ -1660,6 +1660,9 @@ async fn thread_fork_creates_reference_backed_paginated_thread() -> Result<()> {
@@ -157,7 +157,7 @@ index 7da78ea..1ad169e 100644
  }
  
 diff --git a/app-server/tests/suite/v2/thread_read.rs b/app-server/tests/suite/v2/thread_read.rs
-index 151f860..eaf1ca0 100644
+index acb9672d..f1f9669b 100644
 --- a/app-server/tests/suite/v2/thread_read.rs
 +++ b/app-server/tests/suite/v2/thread_read.rs
 @@ -647,6 +647,7 @@ async fn thread_search_occurrences_reads_paginated_projection() -> Result<()> {
@@ -168,7 +168,7 @@ index 151f860..eaf1ca0 100644
              thread_id,
              extra_config: None,
              forked_from_id: None,
-@@ -3117,6 +3118,7 @@ async fn create_paginated_thread(
+@@ -3143,6 +3144,7 @@ async fn create_paginated_thread(
              creator_user_id: None,
              creator_account_id: None,
              session_id: thread_id.into(),
@@ -176,7 +176,7 @@ index 151f860..eaf1ca0 100644
              thread_id,
              extra_config: None,
              forked_from_id: None,
-@@ -3235,6 +3237,7 @@ async fn seed_pathless_store_thread(
+@@ -3262,6 +3264,7 @@ async fn seed_pathless_store_thread(
              creator_user_id: None,
              creator_account_id: None,
              session_id: thread_id.into(),
@@ -185,10 +185,10 @@ index 151f860..eaf1ca0 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/app-server/tests/suite/v2/thread_resume.rs b/app-server/tests/suite/v2/thread_resume.rs
-index 16ab0c9..2ab9bd2 100644
+index e42aeb0e..56cfa227 100644
 --- a/app-server/tests/suite/v2/thread_resume.rs
 +++ b/app-server/tests/suite/v2/thread_resume.rs
-@@ -4936,6 +4936,7 @@ async fn thread_resume_prefers_persisted_git_metadata_for_local_threads() -> Res
+@@ -5335,6 +5335,7 @@ async fn thread_resume_prefers_persisted_git_metadata_for_local_threads() -> Res
          creator_user_id: None,
          creator_account_id: None,
          session_id: conversation_id.into(),
@@ -197,7 +197,7 @@ index 16ab0c9..2ab9bd2 100644
          forked_from_id: None,
          forked_from_ordinal_exclusive: None,
 diff --git a/app-server/tests/suite/v2/thread_timeline.rs b/app-server/tests/suite/v2/thread_timeline.rs
-index aa8a1cd..da24298 100644
+index 61fc70d9..10eeef80 100644
 --- a/app-server/tests/suite/v2/thread_timeline.rs
 +++ b/app-server/tests/suite/v2/thread_timeline.rs
 @@ -63,6 +63,7 @@ fn create_params(codex_home: &Path, thread_id: ThreadId) -> CreateThreadParams {
@@ -209,7 +209,7 @@ index aa8a1cd..da24298 100644
          extra_config: None,
          forked_from_id: None,
 diff --git a/app-server/tests/suite/v2/thread_unarchive.rs b/app-server/tests/suite/v2/thread_unarchive.rs
-index a45211d..ad34df5 100644
+index b8de7238..5bcca50d 100644
 --- a/app-server/tests/suite/v2/thread_unarchive.rs
 +++ b/app-server/tests/suite/v2/thread_unarchive.rs
 @@ -251,6 +251,7 @@ async fn thread_unarchive_preserves_pathless_store_metadata() -> Result<()> {
@@ -221,7 +221,7 @@ index a45211d..ad34df5 100644
              extra_config: None,
              forked_from_id: Some(parent_thread_id),
 diff --git a/core/src/agent/control/runtime.rs b/core/src/agent/control/runtime.rs
-index ccc88e9..3c9d2e2 100644
+index ccc88e95..3c9d2e20 100644
 --- a/core/src/agent/control/runtime.rs
 +++ b/core/src/agent/control/runtime.rs
 @@ -230,6 +230,8 @@ pub(crate) struct LocalAgentRuntime {
@@ -242,10 +242,10 @@ index ccc88e9..3c9d2e2 100644
              shared_thread_instructions_provider: Arc::default(),
          };
 diff --git a/core/src/client.rs b/core/src/client.rs
-index 9fa408a..3c49aa0 100644
+index c41c4290..d7e9e41b 100644
 --- a/core/src/client.rs
 +++ b/core/src/client.rs
-@@ -358,7 +358,8 @@ pub struct ModelClient {
+@@ -365,7 +365,8 @@ pub struct ModelClient {
      state: Arc<ModelClientState>,
      agent_identity_policy: AgentIdentityAuthPolicy,
      prompt_cache_key_policy: PromptCacheKey,
@@ -255,7 +255,7 @@ index 9fa408a..3c49aa0 100644
      codex_responses_headers: Option<Arc<CodexResponsesHeaders>>,
      event_sender: Option<Sender<ProtocolEvent>>,
      http_client_factory: HttpClientFactory,
-@@ -707,7 +708,8 @@ impl ModelClient {
+@@ -715,7 +716,8 @@ impl ModelClient {
              }),
              agent_identity_policy,
              prompt_cache_key_policy: PromptCacheKey::default(),
@@ -263,9 +263,9 @@ index 9fa408a..3c49aa0 100644
 +            fork_cache_session_id: None,
 +            review_cache_key: None,
              codex_responses_headers: None,
+             usage_attribution_policy: UsageAttributionPolicy::default(),
              event_sender: None,
-             http_client_factory,
-@@ -748,7 +750,8 @@ impl ModelClient {
+@@ -757,7 +759,8 @@ impl ModelClient {
      pub(crate) fn with_session_context(
          mut self,
          prompt_cache_key: PromptCacheKey,
@@ -273,9 +273,9 @@ index 9fa408a..3c49aa0 100644
 +        fork_cache_session_id: Option<String>,
 +        review_cache_key: Option<String>,
          event_sender: Sender<ProtocolEvent>,
-         codex_responses_headers: Option<Arc<CodexResponsesHeaders>>,
+         thread_extension_data: &codex_extension_api::ExtensionData,
          api_key_cyber_access_programs: cyber_access_program::ApiKeyCyberAccessPrograms,
-@@ -757,7 +760,8 @@ impl ModelClient {
+@@ -766,7 +769,8 @@ impl ModelClient {
          >,
      ) -> Self {
          self.prompt_cache_key_policy = prompt_cache_key;
@@ -283,9 +283,9 @@ index 9fa408a..3c49aa0 100644
 +        self.fork_cache_session_id = fork_cache_session_id;
 +        self.review_cache_key = review_cache_key;
          self.event_sender = Some(event_sender);
-         self.codex_responses_headers = codex_responses_headers;
-         self.api_key_cyber_access_programs = api_key_cyber_access_programs;
-@@ -796,8 +800,8 @@ impl ModelClient {
+         self.codex_responses_headers = thread_extension_data.get::<CodexResponsesHeaders>();
+         self.usage_attribution_policy = thread_extension_data
+@@ -809,8 +813,8 @@ impl ModelClient {
      }
  
      fn session_derived_cache_key(&self, metadata: &CodexResponsesMetadata) -> String {
@@ -296,7 +296,7 @@ index 9fa408a..3c49aa0 100644
          }
  
          if let SessionSource::Internal(source) = &self.state.session_source
-@@ -806,17 +810,15 @@ impl ModelClient {
+@@ -819,17 +823,15 @@ impl ModelClient {
              return format!("{source}:{parent_thread_id}");
          }
  
@@ -319,10 +319,10 @@ index 9fa408a..3c49aa0 100644
  
      /// Creates a fresh turn-scoped streaming session.
 diff --git a/core/src/client_tests.rs b/core/src/client_tests.rs
-index f366873..30855ee 100644
+index 5482af72..3fb75ec5 100644
 --- a/core/src/client_tests.rs
 +++ b/core/src/client_tests.rs
-@@ -2337,11 +2337,11 @@ fn thread_responses_headers_are_scoped_to_model_and_backend_auth() {
+@@ -2249,11 +2249,11 @@ fn thread_responses_headers_are_scoped_to_model_and_backend_auth() {
      );
  }
  
@@ -336,7 +336,7 @@ index f366873..30855ee 100644
  ) {
      let (mut model_client, attestation_calls) =
          model_client_with_counting_attestation(/*include_attestation*/ true);
-@@ -2353,7 +2353,7 @@ async fn websocket_handshake_includes_attestation_for_chatgpt_codex_responses(
+@@ -2265,7 +2265,7 @@ async fn websocket_handshake_includes_attestation_for_chatgpt_codex_responses(
          TestCodexResponsesRequestKind::WebsocketConnection,
      );
  
@@ -345,7 +345,7 @@ index f366873..30855ee 100644
      let headers = model_client
          .build_websocket_headers(&responses_metadata)
          .await;
-@@ -2367,7 +2367,7 @@ async fn websocket_handshake_includes_attestation_for_chatgpt_codex_responses(
+@@ -2279,7 +2279,7 @@ async fn websocket_handshake_includes_attestation_for_chatgpt_codex_responses(
      assert_eq!(attestation_calls.load(Ordering::Relaxed), 1);
      assert_eq!(
          headers["session-id"],
@@ -355,10 +355,10 @@ index f366873..30855ee 100644
      assert_eq!(headers["thread-id"], responses_metadata.thread_id);
  }
 diff --git a/core/src/session/session.rs b/core/src/session/session.rs
-index 8d72ed1..57b2d0d 100644
+index a9bc63cd..84acb5fa 100644
 --- a/core/src/session/session.rs
 +++ b/core/src/session/session.rs
-@@ -976,31 +976,29 @@ impl Session {
+@@ -980,31 +980,29 @@ impl Session {
                  .runtime()
                  .root_thread_instructions_provider(thread_id, instructions.thread_provider);
          }
@@ -411,7 +411,7 @@ index 8d72ed1..57b2d0d 100644
          // Legacy subagent rollouts synthesized session_id from their own thread ID.
          let resumed_session_id = resumed_session_id.filter(|session_id| {
              !session_configuration.session_source.is_non_root_agent()
-@@ -1023,7 +1021,8 @@ impl Session {
+@@ -1027,7 +1025,8 @@ impl Session {
          let has_provided_agent_control =
              matches!(&agent_control, AgentControlInit::Provided { .. });
          let (agent_control, local_agent_runtime): (Arc<dyn AgentControl>, _) = match agent_control {
@@ -421,7 +421,7 @@ index 8d72ed1..57b2d0d 100644
                  let control = control.with_session_id(
                      session_id,
                      config
-@@ -1042,7 +1041,11 @@ impl Session {
+@@ -1046,7 +1045,11 @@ impl Session {
                  let runtime = control.runtime.clone();
                  (Arc::new(control), runtime)
              }
@@ -434,7 +434,7 @@ index 8d72ed1..57b2d0d 100644
                  let controller_id = control.identity();
                  if controller_id != session_id {
                      return Err(CodexErr::InvalidRequest(format!(
-@@ -1139,6 +1142,7 @@ impl Session {
+@@ -1148,6 +1151,7 @@ impl Session {
                              creator_user_id: auth.as_ref().and_then(CodexAuth::get_chatgpt_user_id),
                              creator_account_id: auth.as_ref().and_then(CodexAuth::get_account_id),
                              session_id,
@@ -442,7 +442,7 @@ index 8d72ed1..57b2d0d 100644
                              thread_id,
                              extra_config: config.extra_config.clone(),
                              forked_from_id,
-@@ -1901,11 +1905,11 @@ impl Session {
+@@ -1953,11 +1957,11 @@ impl Session {
              ))
              .with_session_context(
                  prompt_cache_key,
@@ -454,13 +454,13 @@ index 8d72ed1..57b2d0d 100644
 -                .or(fork_cache_key),
 +                ),
                  tx_event.clone(),
-                 codex_responses_headers,
+                 &thread_extension_data,
                  crate::cyber_access_program::ApiKeyCyberAccessPrograms::from_config(&config),
 diff --git a/core/src/session/tests.rs b/core/src/session/tests.rs
-index 4b5e4c9..26e137f 100644
+index 2732f74d..4300a8af 100644
 --- a/core/src/session/tests.rs
 +++ b/core/src/session/tests.rs
-@@ -4829,6 +4829,7 @@ async fn open_thread_persistence(session: &mut Session) -> PathBuf {
+@@ -4743,6 +4743,7 @@ async fn open_thread_persistence(session: &mut Session) -> PathBuf {
              creator_user_id: None,
              creator_account_id: None,
              session_id: session.session_id(),
@@ -468,7 +468,7 @@ index 4b5e4c9..26e137f 100644
              thread_id: session.thread_id,
              extra_config: None,
              forked_from_id: None,
-@@ -8778,6 +8779,7 @@ async fn shutdown_complete_does_not_append_to_thread_store_after_shutdown() {
+@@ -8569,6 +8570,7 @@ async fn shutdown_complete_does_not_append_to_thread_store_after_shutdown() {
              creator_user_id: None,
              creator_account_id: None,
              session_id: session.session_id(),
@@ -476,7 +476,7 @@ index 4b5e4c9..26e137f 100644
              thread_id: session.thread_id,
              extra_config: None,
              forked_from_id: None,
-@@ -8917,6 +8919,7 @@ async fn submission_loop_channel_close_runs_full_thread_teardown() -> anyhow::Re
+@@ -8709,6 +8711,7 @@ async fn submission_loop_channel_close_runs_full_thread_teardown() -> anyhow::Re
              creator_user_id: None,
              creator_account_id: None,
              session_id: session.session_id(),
@@ -484,7 +484,7 @@ index 4b5e4c9..26e137f 100644
              thread_id: session.thread_id,
              extra_config: None,
              forked_from_id: None,
-@@ -11912,6 +11915,7 @@ async fn attach_in_memory_thread_store(
+@@ -11687,6 +11690,7 @@ async fn attach_in_memory_thread_store(
              creator_user_id: None,
              creator_account_id: None,
              session_id: session.session_id(),
@@ -493,7 +493,7 @@ index 4b5e4c9..26e137f 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/core/tests/suite/prompt_cache_key.rs b/core/tests/suite/prompt_cache_key.rs
-index 9a5037d..0d50ecf 100644
+index 9a5037d3..0d50ecf7 100644
 --- a/core/tests/suite/prompt_cache_key.rs
 +++ b/core/tests/suite/prompt_cache_key.rs
 @@ -97,10 +97,14 @@ fn request_has_input_type(request: &wiremock::Request, input_type: &str) -> bool
@@ -575,7 +575,7 @@ index 9a5037d..0d50ecf 100644
      assert_eq!(
          (
 diff --git a/core/tests/suite/sqlite_state.rs b/core/tests/suite/sqlite_state.rs
-index 7c31f99..3101542 100644
+index 7c31f991..31015427 100644
 --- a/core/tests/suite/sqlite_state.rs
 +++ b/core/tests/suite/sqlite_state.rs
 @@ -562,6 +562,7 @@ async fn backfill_scans_existing_rollouts() -> Result<()> {
@@ -587,10 +587,10 @@ index 7c31f99..3101542 100644
                      forked_from_id: None,
                      forked_from_ordinal_exclusive: None,
 diff --git a/ext/guardian-v3/tests/evidence.rs b/ext/guardian-v3/tests/evidence.rs
-index 7e38340..2a0fc8e 100644
+index 246b894d..6a410b47 100644
 --- a/ext/guardian-v3/tests/evidence.rs
 +++ b/ext/guardian-v3/tests/evidence.rs
-@@ -53,6 +53,7 @@ async fn captures_originals_without_generated_context_or_later_appends() -> anyh
+@@ -51,6 +51,7 @@ async fn create_store(path: &Path, owner: ThreadId) -> anyhow::Result<LocalThrea
              creator_user_id: None,
              creator_account_id: None,
              session_id: owner.into(),
@@ -599,10 +599,10 @@ index 7e38340..2a0fc8e 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/history/src/lib.rs b/history/src/lib.rs
-index e74c89a..fe8d011 100644
+index d21e60a0..8c8b5a80 100644
 --- a/history/src/lib.rs
 +++ b/history/src/lib.rs
-@@ -755,7 +755,7 @@ impl InitialHistory {
+@@ -799,7 +799,7 @@ impl InitialHistory {
              .and_then(|meta| meta.parent_thread_id)
      }
  
@@ -612,10 +612,10 @@ index e74c89a..fe8d011 100644
              Self::New | Self::Cleared => None,
              Self::Resumed(resumed) => resumed.history.iter().find_map(|item| match item {
 diff --git a/protocol/src/protocol.rs b/protocol/src/protocol.rs
-index 2172f63..eb5d2ed 100644
+index 4255f93e..a1229614 100644
 --- a/protocol/src/protocol.rs
 +++ b/protocol/src/protocol.rs
-@@ -3552,6 +3552,9 @@ pub struct SessionMeta {
+@@ -3571,6 +3571,9 @@ pub struct SessionMeta {
      pub creator_account_id: Option<String>,
      /// session_id is equal to the root thread's ID.
      pub session_id: SessionId,
@@ -625,7 +625,7 @@ index 2172f63..eb5d2ed 100644
      pub id: ThreadId,
      #[serde(skip_serializing_if = "Option::is_none")]
      pub forked_from_id: Option<ThreadId>,
-@@ -3630,6 +3633,7 @@ impl Default for SessionMeta {
+@@ -3649,6 +3652,7 @@ impl Default for SessionMeta {
              creator_user_id: None,
              creator_account_id: None,
              session_id: id.into(),
@@ -634,10 +634,10 @@ index 2172f63..eb5d2ed 100644
              forked_from_id: None,
              attached_thread: false,
 diff --git a/rollout/src/compression_tests.rs b/rollout/src/compression_tests.rs
-index 2c3ac14..0316805 100644
+index da7f9cd3..825e14ad 100644
 --- a/rollout/src/compression_tests.rs
 +++ b/rollout/src/compression_tests.rs
-@@ -1176,6 +1176,7 @@ fn write_rollout(path: &std::path::Path, thread_id: ThreadId, message: &str) ->
+@@ -1187,6 +1187,7 @@ fn write_rollout(path: &std::path::Path, thread_id: ThreadId, message: &str) ->
              creator_user_id: None,
              creator_account_id: None,
              session_id: thread_id.into(),
@@ -646,7 +646,7 @@ index 2c3ac14..0316805 100644
              forked_from_id: None,
              forked_from_ordinal_exclusive: None,
 diff --git a/rollout/src/metadata_tests.rs b/rollout/src/metadata_tests.rs
-index c6b4ce3..edf7444 100644
+index c6b4ce3d..edf74443 100644
 --- a/rollout/src/metadata_tests.rs
 +++ b/rollout/src/metadata_tests.rs
 @@ -122,6 +122,7 @@ async fn extract_metadata_from_rollout_uses_session_meta() {
@@ -674,7 +674,7 @@ index c6b4ce3..edf7444 100644
          forked_from_id: None,
          forked_from_ordinal_exclusive: None,
 diff --git a/rollout/src/recorder.rs b/rollout/src/recorder.rs
-index 3bc16c9..6de2675 100644
+index 0ef24f0b..f3245547 100644
 --- a/rollout/src/recorder.rs
 +++ b/rollout/src/recorder.rs
 @@ -91,6 +91,7 @@ pub struct RolloutRecorder {
@@ -711,7 +711,7 @@ index 3bc16c9..6de2675 100644
      /// Override the rollout ID while preserving the thread ID.
      ///
      /// This is for creating a new immutable rollout file for an existing thread.
-@@ -945,6 +958,7 @@ impl RolloutRecorder {
+@@ -912,6 +925,7 @@ impl RolloutRecorder {
          let state = match params {
              RolloutRecorderParams::Create {
                  session_id,
@@ -719,7 +719,7 @@ index 3bc16c9..6de2675 100644
                  conversation_id,
                  rollout_id_override,
                  forked_from_id,
-@@ -982,6 +996,7 @@ impl RolloutRecorder {
+@@ -949,6 +963,7 @@ impl RolloutRecorder {
  
                  let session_meta = SessionMeta {
                      session_id,
@@ -728,7 +728,7 @@ index 3bc16c9..6de2675 100644
                      forked_from_id,
                      attached_thread,
 diff --git a/rollout/src/recorder_tests.rs b/rollout/src/recorder_tests.rs
-index efcc6d4..bbccb37 100644
+index 9f4992cf..360a6e6d 100644
 --- a/rollout/src/recorder_tests.rs
 +++ b/rollout/src/recorder_tests.rs
 @@ -220,6 +220,7 @@ async fn state_db_init_backfills_before_returning() -> anyhow::Result<()> {
@@ -740,7 +740,7 @@ index efcc6d4..bbccb37 100644
              forked_from_id: None,
              forked_from_ordinal_exclusive: None,
 diff --git a/rollout/src/session_index_tests.rs b/rollout/src/session_index_tests.rs
-index fe1a5a7..ace4748 100644
+index fe1a5a71..ace47489 100644
 --- a/rollout/src/session_index_tests.rs
 +++ b/rollout/src/session_index_tests.rs
 @@ -40,6 +40,7 @@ fn write_rollout_with_source_and_provider(
@@ -752,7 +752,7 @@ index fe1a5a7..ace4748 100644
                  forked_from_id: None,
                  forked_from_ordinal_exclusive: None,
 diff --git a/rollout/src/state_db_tests.rs b/rollout/src/state_db_tests.rs
-index 276b718..27010c7 100644
+index 276b718a..27010c7f 100644
 --- a/rollout/src/state_db_tests.rs
 +++ b/rollout/src/state_db_tests.rs
 @@ -331,6 +331,7 @@ fn write_rollout_with_user_message(
@@ -764,10 +764,10 @@ index 276b718..27010c7 100644
                      forked_from_id: None,
                      forked_from_ordinal_exclusive: None,
 diff --git a/rollout/src/tests.rs b/rollout/src/tests.rs
-index dfc4970..9a80a22 100644
+index 23c8da15..f273279c 100644
 --- a/rollout/src/tests.rs
 +++ b/rollout/src/tests.rs
-@@ -1605,6 +1605,7 @@ async fn test_updated_at_uses_file_mtime() -> Result<()> {
+@@ -1626,6 +1626,7 @@ async fn test_updated_at_uses_file_mtime() -> Result<()> {
                  creator_user_id: None,
                  creator_account_id: None,
                  session_id: conversation_id.into(),
@@ -776,10 +776,10 @@ index dfc4970..9a80a22 100644
                  forked_from_id: None,
                  forked_from_ordinal_exclusive: None,
 diff --git a/state/src/extract.rs b/state/src/extract.rs
-index ba7348c..508a5e4 100644
+index ff65e7c5..b45a8621 100644
 --- a/state/src/extract.rs
 +++ b/state/src/extract.rs
-@@ -541,6 +541,7 @@ mod tests {
+@@ -547,6 +547,7 @@ mod tests {
                      attached_thread: false,
                      creator_account_id: None,
                      session_id: thread_id.into(),
@@ -787,7 +787,7 @@ index ba7348c..508a5e4 100644
                      id: thread_id,
                      forked_from_id: Some(
                          ThreadId::from_string(&Uuid::now_v7().to_string()).expect("thread id"),
-@@ -790,6 +791,7 @@ mod tests {
+@@ -798,6 +799,7 @@ mod tests {
                      attached_thread: false,
                      creator_account_id: None,
                      session_id: thread_id.into(),
@@ -796,10 +796,10 @@ index ba7348c..508a5e4 100644
                      forked_from_id: None,
                      forked_from_ordinal_exclusive: None,
 diff --git a/state/src/runtime/threads.rs b/state/src/runtime/threads.rs
-index e7c1159..fb9576c 100644
+index ef9e3377..3ad54fc0 100644
 --- a/state/src/runtime/threads.rs
 +++ b/state/src/runtime/threads.rs
-@@ -3203,6 +3203,7 @@ mod tests {
+@@ -3127,6 +3127,7 @@ mod tests {
                  creator_user_id: None,
                  creator_account_id: None,
                  session_id: thread_id.into(),
@@ -807,7 +807,7 @@ index e7c1159..fb9576c 100644
                  id: thread_id,
                  forked_from_id: None,
                  forked_from_ordinal_exclusive: None,
-@@ -3281,6 +3282,7 @@ mod tests {
+@@ -3205,6 +3206,7 @@ mod tests {
                  creator_user_id: None,
                  creator_account_id: None,
                  session_id: thread_id.into(),
@@ -816,7 +816,7 @@ index e7c1159..fb9576c 100644
                  forked_from_id: None,
                  forked_from_ordinal_exclusive: None,
 diff --git a/thread-store/src/in_memory.rs b/thread-store/src/in_memory.rs
-index 35d71b5..294e7a0 100644
+index 30add043..7c7bba61 100644
 --- a/thread-store/src/in_memory.rs
 +++ b/thread-store/src/in_memory.rs
 @@ -172,6 +172,7 @@ mod tests {
@@ -827,7 +827,7 @@ index 35d71b5..294e7a0 100644
                      thread_id,
                      extra_config: None,
                      forked_from_id: None,
-@@ -453,6 +454,7 @@ mod tests {
+@@ -466,6 +467,7 @@ mod tests {
              creator_user_id: None,
              creator_account_id: None,
              session_id: thread_id.into(),
@@ -835,7 +835,7 @@ index 35d71b5..294e7a0 100644
              thread_id,
              extra_config: None,
              forked_from_id: None,
-@@ -595,6 +597,7 @@ impl InMemoryThreadStore {
+@@ -609,6 +611,7 @@ impl InMemoryThreadStore {
          let session_meta = SessionMeta {
              attached_thread: params.attached_thread,
              session_id: params.session_id,
@@ -844,7 +844,7 @@ index 35d71b5..294e7a0 100644
              forked_from_id: params.forked_from_id,
              parent_thread_id: params.parent_thread_id,
 diff --git a/thread-store/src/local/create_thread.rs b/thread-store/src/local/create_thread.rs
-index 4b81225..afbb393 100644
+index 4b812255..afbb393c 100644
 --- a/thread-store/src/local/create_thread.rs
 +++ b/thread-store/src/local/create_thread.rs
 @@ -45,6 +45,7 @@ pub(super) async fn create_thread(
@@ -856,10 +856,10 @@ index 4b81225..afbb393 100644
          .with_selected_capability_roots(params.selected_capability_roots)
          .with_runtime_workspace_roots(params.runtime_workspace_roots.map(|roots| {
 diff --git a/thread-store/src/local/mod.rs b/thread-store/src/local/mod.rs
-index 006d8c6..f1e353f 100644
+index ff3823b9..b0f6be9d 100644
 --- a/thread-store/src/local/mod.rs
 +++ b/thread-store/src/local/mod.rs
-@@ -2596,6 +2596,7 @@ mod tests {
+@@ -2615,6 +2615,7 @@ mod tests {
              creator_user_id: None,
              creator_account_id: None,
              session_id: thread_id.into(),
@@ -868,10 +868,10 @@ index 006d8c6..f1e353f 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/thread-store/src/local/pending_thread_metadata_tests.rs b/thread-store/src/local/pending_thread_metadata_tests.rs
-index 156ecc8..7bd01b5 100644
+index 7ef48b2a..16ec984e 100644
 --- a/thread-store/src/local/pending_thread_metadata_tests.rs
 +++ b/thread-store/src/local/pending_thread_metadata_tests.rs
-@@ -643,6 +643,7 @@ fn create_thread_params(thread_id: ThreadId) -> CreateThreadParams {
+@@ -689,6 +689,7 @@ fn create_thread_params(thread_id: ThreadId) -> CreateThreadParams {
          creator_user_id: None,
          creator_account_id: None,
          session_id: thread_id.into(),
@@ -880,7 +880,7 @@ index 156ecc8..7bd01b5 100644
          extra_config: None,
          forked_from_id: None,
 diff --git a/thread-store/src/local/revert_thread.rs b/thread-store/src/local/revert_thread.rs
-index 7f757ab..a63631d 100644
+index 7f757ab4..a63631db 100644
 --- a/thread-store/src/local/revert_thread.rs
 +++ b/thread-store/src/local/revert_thread.rs
 @@ -189,6 +189,7 @@ async fn create_replacement_recorder(
@@ -892,7 +892,7 @@ index 7f757ab..a63631d 100644
      .with_rollout_id(rollout_id)
      .with_selected_capability_roots(source_meta.selected_capability_roots)
 diff --git a/thread-store/src/local/revert_thread_tests.rs b/thread-store/src/local/revert_thread_tests.rs
-index 8bfeb04..e5e658b 100644
+index 2b3368be..5d3e23dc 100644
 --- a/thread-store/src/local/revert_thread_tests.rs
 +++ b/thread-store/src/local/revert_thread_tests.rs
 @@ -38,7 +38,8 @@ async fn revert_keeps_thread_id_and_hides_suffix_across_repeated_reverts() {
@@ -943,7 +943,7 @@ index 8bfeb04..e5e658b 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/thread-store/src/local/thread_history_materialization_tests.rs b/thread-store/src/local/thread_history_materialization_tests.rs
-index 7612fc9..7b86b8d 100644
+index 495c8d80..f0892af0 100644
 --- a/thread-store/src/local/thread_history_materialization_tests.rs
 +++ b/thread-store/src/local/thread_history_materialization_tests.rs
 @@ -802,6 +802,7 @@ async fn paginated_realtime_items_materialize_separately_in_rollout_order() {
@@ -954,7 +954,7 @@ index 7612fc9..7b86b8d 100644
              thread_id: legacy_thread_id,
              extra_config: None,
              forked_from_id: None,
-@@ -3154,6 +3155,7 @@ async fn create_paginated_subagent_thread(
+@@ -3157,6 +3158,7 @@ async fn create_paginated_subagent_thread(
              creator_user_id: None,
              creator_account_id: None,
              session_id: thread_id.into(),
@@ -963,10 +963,10 @@ index 7612fc9..7b86b8d 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/thread-store/src/thread_metadata_sync.rs b/thread-store/src/thread_metadata_sync.rs
-index c972769..219f01b 100644
+index a3917357..d06328cf 100644
 --- a/thread-store/src/thread_metadata_sync.rs
 +++ b/thread-store/src/thread_metadata_sync.rs
-@@ -494,6 +494,7 @@ mod tests {
+@@ -515,6 +515,7 @@ mod tests {
              creator_user_id: None,
              creator_account_id: None,
              session_id: thread_id.into(),
@@ -975,10 +975,10 @@ index c972769..219f01b 100644
              extra_config: None,
              forked_from_id: None,
 diff --git a/thread-store/src/types.rs b/thread-store/src/types.rs
-index ef98de5..f714411 100644
+index a9a5d528..949b4364 100644
 --- a/thread-store/src/types.rs
 +++ b/thread-store/src/types.rs
-@@ -81,6 +81,9 @@ pub struct CreateThreadParams {
+@@ -92,6 +92,9 @@ pub struct CreateThreadParams {
      pub creator_account_id: Option<String>,
      /// Session id shared by the root thread and all of its subagents.
      pub session_id: SessionId,
