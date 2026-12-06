@@ -111,6 +111,10 @@ in
         # Ama, the desktop app (APP.org in the repo): `ama app`, and the
         # desktop entry "Ama".
         app.enable = true;
+        # The routines' timer (ROUTINES.org in the repo): a user timer runs
+        # `ama routine tick` each minute. Only on storm, which is on all day;
+        # agent-1 has its own in agent-fleet/nix/home.nix.
+        routines.enable = machine == "storm";
         # tailscale-serve-all-my-agents above forwards this name.
         tailnet = {
           host = "${machine}.taileff843.ts.net:8443";
