@@ -7,6 +7,7 @@
   fetchurl,
   fetchFromGitHub,
   makeWrapper,
+  patchelf,
 }:
 
 let
@@ -39,12 +40,16 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     hash = "sha256-ChpYFqk0D1T7qtpG3IdV8o7nVY4Ukr1IQWhk+3jGaSU=";
   };
 
-  nativeBuildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [ makeWrapper ];
+  nativeBuildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [
+    makeWrapper
+    patchelf
+  ];
 
   # The Deno executable carries its JavaScript payload at the end of the file.
-  # patchelf corrupts that payload, and starting it through ld.so breaks the
-  # /proc/self/exe lookup that finds it. So keep the binary untouched and point
-  # it at libstdc++ with LD_LIBRARY_PATH.
+  # A full fixup with patchelf corrupts that payload, and starting it through
+  # ld.so breaks the /proc/self/exe lookup that finds it. Setting only the
+  # interpreter keeps the payload intact, so the binary runs on hosts without
+  # nix-ld. LD_LIBRARY_PATH points it at libstdc++.
   dontFixup = true;
   installPhase = ''
     runHook preInstall
@@ -53,6 +58,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     if stdenvNoCC.hostPlatform.isLinux then
       ''
         install -Dm755 linear $out/libexec/linear
+        patchelf --set-interpreter "${stdenv.cc.bintools.dynamicLinker}" $out/libexec/linear
         makeWrapper $out/libexec/linear $out/bin/linear \
           --set LD_LIBRARY_PATH "${lib.makeLibraryPath [ stdenv.cc.cc.lib ]}"
       ''
@@ -72,6 +78,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   installCheckPhase = ''
     runHook preInstallCheck
     test -f $out/share/linear-cli/skills/linear-cli/SKILL.md
+    # The build sandbox has no nix-ld, so this fails if the binary needs it.
+    HOME=$TMPDIR $out/bin/linear --version | grep -qF "${finalAttrs.version}"
     runHook postInstallCheck
   '';
 
