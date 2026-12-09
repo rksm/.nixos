@@ -81,6 +81,8 @@
     kondor
     kubectl
     latest.cargo-clean-all
+    linear-cli
     omnisession
+    slackcli
   ];
 }
