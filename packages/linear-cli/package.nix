@@ -14,18 +14,18 @@ let
     {
       x86_64-linux = {
         target = "x86_64-unknown-linux-gnu";
-        hash = "sha256-4Yk5Qp5X3potjPX0UKOEq6At8mT+lLfk2YFISv0hgDI=";
+        hash = "sha256-re8Gob13NflkVhrHSjpT8keNgq9zAsReR/hxgho0fZo=";
       };
       aarch64-darwin = {
         target = "aarch64-apple-darwin";
-        hash = "sha256-gGZYMRSl+YoUOV76jSvOAev17of9X4F9odIvSjcpuzU=";
+        hash = "sha256-2cbfcS5aYLyu9+FyNufxZpJwruZg09jsSgwk/+l/Ajk=";
       };
     }
     .${stdenvNoCC.hostPlatform.system};
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "linear-cli";
-  version = "4.0.0";
+  version = "4.1.0";
 
   src = fetchurl {
     url = "https://github.com/schpet/linear-cli/releases/download/v${finalAttrs.version}/linear-${source.target}.tar.xz";
@@ -36,7 +36,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     owner = "schpet";
     repo = "linear-cli";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-MoES5cwV9Yd41/CaOHRUWyMnONjR5GbSwB9rpXaHYXk=";
+    hash = "sha256-ChpYFqk0D1T7qtpG3IdV8o7nVY4Ukr1IQWhk+3jGaSU=";
   };
 
   nativeBuildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [ makeWrapper ];
