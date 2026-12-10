@@ -27,23 +27,20 @@
     attic.url = "github:zhaofengli/attic";
     attic.inputs.nixpkgs.follows = "nixpkgs-darwin";
 
-    skillshare-nix.url = "github:hypervideo/skillshare-nix";
-    ast-outline.url = "github:aeroxy/ast-outline";
-    # The harnesses that all-my-agents checked: its lock pins them, and
-    # just update-harnesses there moves them (just update-ai runs it).
-    llm-agents.follows = "all-my-agents/llm-agents";
-    herdr-nix.url = "github:rksm/herdr";
-    # A private repo, so fetch it over SSH with my GitHub key. It keeps its own
-    # nixpkgs: the executable contains the Bun that its tests ran with.
-    all-my-agents.url = "git+ssh://git@github.com/rksm/all-my-agents";
-    flux-reconciler.url = "github:rksm/flux-reconciler";
-    # A release tag, or a main commit until a release contains it.
-    # `just update-worktrunk` moves it forward.
-    worktrunk-nix.url = "github:max-sixty/worktrunk/v0.83.0";
-    telegram-mcp.url = "github:chigwell/telegram-mcp/v3.3.47";
-    telegram-mcp.flake = false;
-    mr-boxington.url = "github:jdx/mr-boxington/v1.31.0";
-    mr-boxington.inputs.nixpkgs.follows = "nixpkgs-darwin";
+    # The Linux flake at the repo root pins the platform-neutral tools, so both
+    # platforms run the same versions. `just update-ai` moves them there and
+    # copies them into this lock.
+    linux.url = "path:..";
+    skillshare-nix.follows = "linux/skillshare-nix";
+    ast-outline.follows = "linux/ast-outline";
+    llm-agents.follows = "linux/llm-agents";
+    herdr-nix.follows = "linux/herdr-nix";
+    all-my-agents.follows = "linux/all-my-agents";
+    flux-reconciler.follows = "linux/flux-reconciler";
+    worktrunk-nix.follows = "linux/worktrunk-nix";
+    telegram-mcp.follows = "linux/telegram-mcp";
+    # A follow takes the root's whole input, so this builds with its nixpkgs.
+    mr-boxington.follows = "linux/mr-boxington";
   };
 
   outputs =
