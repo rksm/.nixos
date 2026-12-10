@@ -23,13 +23,13 @@ let
 in
 (buildGoModule.override { go = go_1_26_10; }) (finalAttrs: {
   pname = "cliproxyapi";
-  version = "8.1.18-unstable-2026-12-09";
+  version = "8.1.20-unstable-2026-12-10";
 
   src = fetchFromGitHub {
     owner = "router-for-me";
     repo = "CLIProxyAPI";
-    rev = "13e1e018287c0adc85f898d6cef559245d707f6b";
-    hash = "sha256-V1EkCAaRJvfli3d6KIzt1kYeKb2+M4UZ3HY5kqzXG2I=";
+    rev = "8aaf875c8dddf577d47f57b01206bdffa255ddbb";
+    hash = "sha256-NkvZzUjD8KxiBgcsiIq5/D2JXfYFSUJ4BwQlQ28XAF4=";
   };
 
   vendorHash = "sha256-WUbMD30d1CU1KWFey8dIG0K/lO4TCObiuDJowITRwk8=";
