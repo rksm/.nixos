@@ -28,8 +28,8 @@ in
   src = fetchFromGitHub {
     owner = "router-for-me";
     repo = "CLIProxyAPI";
-    rev = "8aaf875c8dddf577d47f57b01206bdffa255ddbb";
-    hash = "sha256-NkvZzUjD8KxiBgcsiIq5/D2JXfYFSUJ4BwQlQ28XAF4=";
+    rev = "fbd0bc92f746df2bc57ffbe747bf8bd7af82826c";
+    hash = "sha256-8dePRauH4vbS/vAtgVxUeDSXAl354pk0r6ELWurmbyg=";
   };
 
   vendorHash = "sha256-WUbMD30d1CU1KWFey8dIG0K/lO4TCObiuDJowITRwk8=";
