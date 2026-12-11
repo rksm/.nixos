@@ -2,6 +2,8 @@
 
 Run ~just check-codex-fork-cache~ from the root of this repo. It uses the current platform's flake lock. ~just update-ai~ runs the same check after updating the lock and before switching.
 
+Until llm-agents ships Codex 0.177.1, Linux builds that release with numtide's recipe and the hashes in [[file:hashes.json][hashes.json]], and patches it with ~family-0.177.1.patch~. macOS keeps stock 0.175.0 with ~family.patch~. [[file:package.nix][package.nix]] says how to retire the pin.
+
 The check starts stock Codex with an empty home and a local model stand-in. It inspects the first request from a direct fork, a nested fork, a restarted fork and a spawned agent over HTTP and WebSocket. Each keeps its own thread ID and sends the family root's cache ID in both the HTTP header and the request body.
 
 * Decide whether to keep the patch
