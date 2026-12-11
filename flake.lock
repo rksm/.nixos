@@ -836,16 +836,16 @@
     "telegram-mcp": {
       "flake": false,
       "locked": {
-        "lastModified": 1796965638,
-        "narHash": "sha256-xGsHRBmK9lvaZX4TbwmBYZQAPdaEO4ZTbyBsEa+meWs=",
+        "lastModified": 1797019796,
+        "narHash": "sha256-4mLIiaoGxD2OEGtSVXP3eVB3UT3BUTiCXNSBgH1mqCU=",
         "owner": "chigwell",
         "repo": "telegram-mcp",
-        "rev": "b422d65517ff7697bf8cd16e66f960efa36c3660",
+        "rev": "9058e82942a2be323f1ed4ee0ef092e808930054",
         "type": "github"
       },
       "original": {
         "owner": "chigwell",
-        "ref": "v3.4.74",
+        "ref": "v3.5.10",
         "repo": "telegram-mcp",
         "type": "github"
       }
