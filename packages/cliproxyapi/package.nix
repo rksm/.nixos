@@ -34,6 +34,23 @@ in
 
   vendorHash = "sha256-WUbMD30d1CU1KWFey8dIG0K/lO4TCObiuDJowITRwk8=";
 
+  # The remote catalog also replaces the embedded one at runtime. Fill the
+  # gap only for tiers with Astra, and defer to upstream once it lists 6.3.
+  postPatch = ''
+    signature='func WithCodexBuiltins(models []*ModelInfo) []*ModelInfo {'
+    substituteInPlace internal/registry/model_definitions.go \
+      --replace-fail "$signature" "$signature"'
+      if prev := findStaticModel(models, "gpt-6.2-astra"); prev != nil && findStaticModel(models, "gpt-6.3-astra") == nil {
+        astra := *prev
+        astra.ID = "gpt-6.3-astra"
+        astra.Version = "gpt-6.3"
+        astra.DisplayName = "GPT-6.3-Astra"
+        astra.Description = "Our most capable model for complex coding and professional work."
+        astra.Thinking = &ThinkingSupport{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra", "persistent"}}
+        models = append(models, &astra)
+      }'
+  '';
+
   subPackages = [ "cmd/server" ];
 
   ldflags = [

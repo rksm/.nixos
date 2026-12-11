@@ -78,6 +78,15 @@ let
         ln -s ${lib.getExe claudeCode} "$out/bin/claude-plain"
       '';
 
+  # Custom providers use Codex's bundled catalog. Reuse the richer catalog
+  # refreshed by codex-plain when this Codex home has one.
+  useCodexCatalog = ''
+    catalog="''${CODEX_HOME:-$HOME/.codex}/models_cache.json"
+    if [[ -r "$catalog" ]] && ${lib.getExe pkgs.jq} -e '.models | type == "array" and length > 0' "$catalog" >/dev/null 2>&1; then
+      set -- -c "model_catalog_json=\"$catalog\"" "$@"
+    fi
+  '';
+
   codexCommands =
     pkgs.runCommand "codex-commands"
       {
@@ -88,6 +97,7 @@ let
 
         makeWrapper ${lib.getExe codexCli} "$out/bin/codex" \
           --run ${lib.escapeShellArg requireCliProxyApi} \
+          --run ${lib.escapeShellArg useCodexCatalog} \
           --set CLI_PROXY_API_KEY ${lib.escapeShellArg cliProxyKey} \
           --add-flag "-c" \
           --add-flag ${lib.escapeShellArg ''model_provider="cli_proxy_api"''} \
