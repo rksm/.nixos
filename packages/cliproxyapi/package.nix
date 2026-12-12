@@ -23,33 +23,16 @@ let
 in
 (buildGoModule.override { go = go_1_26_10; }) (finalAttrs: {
   pname = "cliproxyapi";
-  version = "8.1.20-unstable-2026-12-10";
+  version = "8.1.23-unstable-2026-12-12";
 
   src = fetchFromGitHub {
     owner = "router-for-me";
     repo = "CLIProxyAPI";
-    rev = "fbd0bc92f746df2bc57ffbe747bf8bd7af82826c";
-    hash = "sha256-8dePRauH4vbS/vAtgVxUeDSXAl354pk0r6ELWurmbyg=";
+    rev = "b1230f96e82dad437ecfe1e11ca8bbe7737bb31e";
+    hash = "sha256-kOBvSrGI2Vgpams2Lnv2OKZtkxOFtXLig8Ep0siAirU=";
   };
 
   vendorHash = "sha256-WUbMD30d1CU1KWFey8dIG0K/lO4TCObiuDJowITRwk8=";
-
-  # The remote catalog also replaces the embedded one at runtime. Fill the
-  # gap only for tiers with Astra, and defer to upstream once it lists 6.3.
-  postPatch = ''
-    signature='func WithCodexBuiltins(models []*ModelInfo) []*ModelInfo {'
-    substituteInPlace internal/registry/model_definitions.go \
-      --replace-fail "$signature" "$signature"'
-      if prev := findStaticModel(models, "gpt-6.2-astra"); prev != nil && findStaticModel(models, "gpt-6.3-astra") == nil {
-        astra := *prev
-        astra.ID = "gpt-6.3-astra"
-        astra.Version = "gpt-6.3"
-        astra.DisplayName = "GPT-6.3-Astra"
-        astra.Description = "Our most capable model for complex coding and professional work."
-        astra.Thinking = &ThinkingSupport{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra", "persistent"}}
-        models = append(models, &astra)
-      }'
-  '';
 
   subPackages = [ "cmd/server" ];
 
