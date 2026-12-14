@@ -27,11 +27,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797148326,
-        "narHash": "sha256-Ozkuo2h0lyFdu/COW01A44zvbhNmM6LeQutaE9WsQO4=",
+        "lastModified": 1797226483,
+        "narHash": "sha256-6jB817TdbNOPk1O86fn0bfjbUeVWzLPK3co294ZX5Vc=",
         "ref": "refs/heads/main",
-        "rev": "642272040f538b5a1d28aab218538ed1bcf3cba7",
-        "revCount": 2769,
+        "rev": "c233384dfe67173fa8a5fd639a6d0abf87ecba1f",
+        "revCount": 2779,
         "type": "git",
         "url": "ssh://git@github.com/rksm/all-my-agents"
       },
@@ -395,11 +395,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1797147506,
-        "narHash": "sha256-JWaMsTFih01BVs0rc/xLmvMCOR95Bk6HI1v8/xHE6qM=",
+        "lastModified": 1797151152,
+        "narHash": "sha256-UImoV5FV4aukterQMq4jKYE2kC90qw8UqGq39qScArc=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "8ebee8f80dea28759c12fd7a603b462677f5385a",
+        "rev": "74eb504725e496cc94f6b8d9092ec09bda4a009e",
         "type": "github"
       },
       "original": {
@@ -836,16 +836,16 @@
     "telegram-mcp": {
       "flake": false,
       "locked": {
-        "lastModified": 1797113020,
-        "narHash": "sha256-qH0niT1sGeiQvgGL37t9PX+m5837B1ZBRj4k3fkthXU=",
+        "lastModified": 1797201609,
+        "narHash": "sha256-QC3NLatJcswbNru5VwGwSei3SktCwcn29ptsPP5B3JQ=",
         "owner": "chigwell",
         "repo": "telegram-mcp",
-        "rev": "af3bb4ade921c5a89c3887ce72981054af79e8fd",
+        "rev": "c1adb0b41276e45cec30a277b413757a04b3c46e",
         "type": "github"
       },
       "original": {
         "owner": "chigwell",
-        "ref": "v3.5.18",
+        "ref": "v3.5.23",
         "repo": "telegram-mcp",
         "type": "github"
       }
@@ -877,16 +877,16 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796697212,
-        "narHash": "sha256-0Mc6Mq7hGDqUYnZvYoVS6zt/Zv7q4F6CE+B9AosPuL4=",
+        "lastModified": 1797201624,
+        "narHash": "sha256-O/UZ4wruEl4mifOHiBjv6YAzk0sHa5wEL+vrlYe/VXs=",
         "owner": "max-sixty",
         "repo": "worktrunk",
-        "rev": "b2768bdda533a4c8ceeb5c57af53dcbc723e8cba",
+        "rev": "d275e5624e9d987f75f9f070cbc7e4ecda4bf561",
         "type": "github"
       },
       "original": {
         "owner": "max-sixty",
-        "ref": "v0.84.0",
+        "ref": "v0.85.1",
         "repo": "worktrunk",
         "type": "github"
       }

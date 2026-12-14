@@ -33,8 +33,8 @@
     flux-reconciler.url = "github:rksm/flux-reconciler";
     # A release tag, or a main commit until a release contains it.
     # `just update-worktrunk` moves it forward.
-    worktrunk-nix.url = "github:max-sixty/worktrunk/v0.84.0";
-    telegram-mcp.url = "github:chigwell/telegram-mcp/v3.5.18";
+    worktrunk-nix.url = "github:max-sixty/worktrunk/v0.85.1";
+    telegram-mcp.url = "github:chigwell/telegram-mcp/v3.5.23";
     telegram-mcp.flake = false;
     mr-boxington.url = "github:jdx/mr-boxington/v2.0.1";
     mr-boxington.inputs.nixpkgs.follows = "nixpkgs";
