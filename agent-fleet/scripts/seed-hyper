@@ -21,8 +21,16 @@ gh auth token --hostname github.com | ssh "$host" '
 for field in user.name user.email; do
     git config --get "$field" | ssh "$host" "read value; and git config --file ~/.gitconfig $field \"\$value\""
 done
-ssh "$host" 'mkdir -p ~/.codex/skills ~/.claude ~/projects/hyper ~/projects/shuttle'
-rsync -a "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix} "$host":.codex/skills/
+ssh "$host" 'mkdir -p ~/.claude ~/projects/hyper ~/projects/shuttle'
+for target in .codex .gemini; do
+    rsync -a --mkpath "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix} "$host":"$target/skills/"
+done
+# Seed only storm's preferred model. Workspace trust and login state stay local.
+settings=.gemini/antigravity-cli/settings.json
+if [[ -f $HOME/$settings ]]; then
+    jq 'if .model then {model} else {} end' "$HOME/$settings" |
+        ssh "$host" "if not test -e $settings; install -Dm600 /dev/stdin $settings; end"
+fi
 scp -q "$HOME/configs/ai/codex/AGENTS.md" "$host":.codex/AGENTS.md
 scp -q "$HOME/configs/ai/claude/CLAUDE.md" "$host":.claude/CLAUDE.md
 
@@ -69,7 +77,7 @@ fi
 cd ~/projects/hyper
 git -C hyper.video lfs install --local
 git -C hyper.video lfs pull
-for dir in hyper-flow cc-lab/main hyper.video; do
+for dir in hyper-flow cc-lab/main hyper.video ../shuttle/hyper.video-3{,.cc-rethink,.cc-lab-baseline}; do
     direnv allow "$dir"
 done
 # cc-lab builds with --frozen, including private GitHub dependencies.
