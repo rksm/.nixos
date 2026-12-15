@@ -24,7 +24,11 @@ let
           "grok-commands"
         ]
       ) home.home.packages;
-      endpoint = if enabled then "http://127.0.0.1:8317" else "https://agent-1.taileff843.ts.net:8317";
+      endpoint =
+        if enabled || machine == "agent-3" then
+          "http://127.0.0.1:8317"
+        else
+          "https://agent-1.taileff843.ts.net:8317";
     in
     assert home.services.cli-proxy-api.enableLocal == enabled;
     assert (home.systemd.user.services ? cli-proxy-api) == enabled;
@@ -43,7 +47,9 @@ let
     true;
 in
 {
-  defaults = lib.genAttrs [ "storm" "tuxedo" "agent-1" ] (machine: check machine null);
+  defaults = lib.genAttrs [ "storm" "tuxedo" "agent-1" "agent-2" "agent-3" ] (
+    machine: check machine null
+  );
   localFallback = lib.genAttrs [ "storm" "tuxedo" ] (machine: check machine true);
   disabledServer = check "agent-1" false;
 }

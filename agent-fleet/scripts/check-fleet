@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Exercise destructive command routing without credentials, SSH, or a cloud server.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+export HOME=$temp XDG_RUNTIME_DIR=$temp PATH="$temp:$PATH"
+
+cat > "$temp/hcloud" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+    "server list -o json")
+        printf '[{"id":1,"name":"agent-1"},{"id":2,"name":"agent-2"},{"id":37,"name":"agent-3","labels":{"fleet":"agent-fleet","managed_by":"%s"}}]\n' "$owner"
+        ;;
+    *) echo "$*" >> "$HOME/changes" ;;
+esac
+STUB
+chmod +x "$temp/hcloud"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$temp/ssh"
+chmod +x "$temp/ssh"
+export owner=hyper-worker
+for host in agent-1 agent-2 agent-3; do
+    if ./scripts/fleet delete "$host" --typo 2>/dev/null; then exit 1; fi
+done
+if ./scripts/fleet delete agent-3 2>/dev/null; then exit 1; fi
+if owner=other ./scripts/fleet delete agent-3 --discard 2>/dev/null; then exit 1; fi
+test ! -e "$temp/changes"
+./scripts/fleet delete agent-3 --discard
+test "$(cat "$temp/changes")" = "server delete 37"

@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# All SSH paths and field names come from literals below.
+# shellcheck disable=SC2029
+set -euo pipefail
+
+# Send only runtime credentials through SSH, never through Nix or argv.
+rsync -p --mkpath --rsync-path="sudo rsync" --chmod=F600 \
+    ../shared/secrets/hyper-video-cachix-netrc.key agent-3:/etc/nixos/shared/secrets/
+# Home Manager owns config.yml. Let gh write both files in a private directory.
+gh auth token --hostname github.com | ssh agent-3 '
+    set -lx GH_CONFIG_DIR (mktemp -d)
+    or exit 1
+    gh auth login --hostname github.com --with-token --insecure-storage
+    and install -m 600 "$GH_CONFIG_DIR/hosts.yml" ~/.config/gh/hosts.yml
+    set result $status
+    rm -r "$GH_CONFIG_DIR"
+    exit $result
+'
+for field in user.name user.email; do
+    git config --get "$field" | ssh agent-3 "read value; and git config --file ~/.gitconfig $field \"\$value\""
+done
+ssh agent-3 'mkdir -p ~/.codex/skills ~/.claude ~/projects/hyper ~/projects/shuttle'
+rsync -a "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix} agent-3:.codex/skills/
+scp -q "$HOME/configs/ai/codex/AGENTS.md" agent-3:.codex/AGENTS.md
+scp -q "$HOME/configs/ai/claude/CLAUDE.md" agent-3:.claude/CLAUDE.md
+
+# Populate a temporary checkout first. A retry must never reset a working branch.
+seed() {
+    local repo=$1 dest="projects/$1" src="$HOME/projects/$1"
+    shift
+    if ssh agent-3 "test -d $dest/.git"; then return; fi
+    echo "Seeding $repo from storm"
+    ssh agent-3 "mkdir -p (dirname $dest); and git init -q -b initializing $dest.seed"
+    git -C "$src" -c push.autoSetupRemote=false push --quiet --no-verify "agent-3:$dest.seed" \
+        'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*' "$@"
+    ssh agent-3 "git -C $dest.seed switch -q main; and mv -T $dest.seed $dest"
+}
+
+seed hyper/hyper-flow
+seed hyper/cc-lab/main
+video=shuttle/hyper.video-3
+# The two revisions pinned in hyper-flow/sim/IMPORT must outlive storm's temporary worktrees.
+pins=$(git -C "$HOME/projects/hyper/hyper-flow" show main:sim/IMPORT)
+read -r rethink baseline < <(awk '$1 == "hyper.video" {print $2, $NF; exit}' <<<"$pins")
+[[ $rethink =~ ^[0-9a-f]{40}$ && $baseline =~ ^[0-9a-f]{40}$ ]] || {
+    echo "Expected two hyper.video revisions in hyper-flow/sim/IMPORT" >&2
+    exit 1
+}
+seed "$video" refs/remotes/origin/main:refs/remotes/origin/main \
+    "$rethink:refs/remotes/storm/rethink" "$baseline:refs/remotes/storm/baseline"
+
+ssh agent-3 bash <<'REMOTE'
+set -euo pipefail
+cd ~/projects/shuttle/hyper.video-3
+if ! git remote get-url origin >/dev/null 2>&1; then
+    git remote add origin https://github.com/hypervideo/hyper.video.git
+fi
+if [[ ! -e ../hyper.video-3.cc-rethink ]]; then
+    git worktree add --detach ../hyper.video-3.cc-rethink refs/remotes/storm/rethink
+fi
+if [[ ! -e ../hyper.video-3.cc-lab-baseline ]]; then
+    git worktree add --detach ../hyper.video-3.cc-lab-baseline refs/remotes/storm/baseline
+fi
+if [[ ! -e ../../hyper/hyper.video ]]; then
+    git worktree add -b development ../../hyper/hyper.video refs/remotes/origin/main
+fi
+cd ~/projects/hyper
+git -C hyper.video lfs install --local
+git -C hyper.video lfs pull
+for dir in hyper-flow cc-lab/main hyper.video; do
+    direnv allow "$dir"
+done
+# cc-lab builds with --frozen, including private GitHub dependencies.
+cd hyper-flow
+export CARGO_NET_GIT_FETCH_WITH_CLI=true
+nix develop -c cargo fetch --locked
+nix develop -c cargo fetch --locked --manifest-path sim/cc-lab/baseline/Cargo.toml
+nix develop -c cargo fetch --locked --manifest-path ../cc-lab/main/baseline/Cargo.toml
+cd ../cc-lab/main
+nix develop -c zig version
+REMOTE

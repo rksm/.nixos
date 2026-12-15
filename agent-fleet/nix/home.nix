@@ -5,16 +5,20 @@
   pkgs,
   ...
 }:
+let
+  isHyper = machine == "agent-3";
+in
 {
   imports = [
-    ../../shared/home/agent-files.nix
-    ../../shared/linux-home/command-line.nix
     ../../shared/home/cli-proxy-api.nix
+    ../../shared/home/agent-files.nix
+    inputs.all-my-agents.homeManagerModules.default
+  ]
+  ++ lib.optionals (!isHyper) [
+    ../../shared/linux-home/command-line.nix
     ../../shared/home/pi.nix
     # The reviews run as agents in Herdr panes.
     ../../shared/home/pi-herdr.nix
-    # all-my-agents' module, for the routines' timer below.
-    inputs.all-my-agents.homeManagerModules.default
   ];
 
   # Routines of all-my-agents (ROUTINES.org in its repo): a user timer runs
@@ -41,7 +45,7 @@
   };
 
   services.agent-files = {
-    enable = true;
+    enable = !isHyper;
     bucket = "agent-files";
     environmentFile = "/etc/nixos/shared/secrets/agent-files-r2.env";
     directory = "/home/robert/projects/ai/.agent-files";
@@ -64,7 +68,17 @@
   programs = {
     gh.settings.aliases.co = "pr checkout";
 
-    ssh = {
+    # The disposable worker has no Syncthing tree for command-line.nix.
+    gh.enable = lib.mkIf isHyper true;
+    gh.gitCredentialHelper.enable = lib.mkIf isHyper true;
+    git.enable = lib.mkIf isHyper true;
+    direnv = lib.mkIf isHyper {
+      enable = true;
+      nix-direnv.enable = true;
+    };
+    fish.enable = lib.mkIf isHyper true;
+
+    ssh = lib.mkIf (!isHyper) {
       enable = true;
       enableDefaultConfig = false;
       settings."agent-2 agent-2.taileff843.ts.net" = {
@@ -76,13 +90,17 @@
     };
   };
 
-  home.packages = with pkgs; [
-    emacs-nox
-    kondor
-    kubectl
-    latest.cargo-clean-all
-    linear-cli
-    omnisession
-    slackcli
-  ];
+  home.packages =
+    with pkgs;
+    [
+      emacs-nox
+      omnisession
+    ]
+    ++ lib.optionals (!isHyper) [
+      kondor
+      kubectl
+      latest.cargo-clean-all
+      linear-cli
+      slackcli
+    ];
 }

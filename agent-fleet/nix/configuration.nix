@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  machine,
   modulesPath,
   pkgs,
   ...
@@ -16,6 +17,7 @@ let
   skillshare = inputs.skillshare-nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
   worktrunk = inputs.worktrunk-nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
   sshKey = lib.removeSuffix "\n" (builtins.readFile ../ssh/id_ed25519.pub);
+  isHyper = machine == "agent-3";
   isAgent1 = config.networking.hostName == "agent-1";
   isAgent2 = config.networking.hostName == "agent-2";
 in
@@ -24,6 +26,8 @@ in
     (modulesPath + "/installer/scan/not-detected.nix")
     (modulesPath + "/profiles/qemu-guest.nix")
     ../../shared/linux/nix.nix
+  ]
+  ++ lib.optionals (!isHyper) [
     # Links ~/.config/herdr, where the Herdr session of ./roberts-review-bot.nix has its config and its socket.
     ../../shared/linux/herdr.nix
     ./roberts-review-bot.nix
@@ -42,13 +46,13 @@ in
   networking.firewall = {
     enable = true;
     allowedTCPPorts = [ 22 ];
-    allowedUDPPorts = [ config.services.tailscale.port ];
+    allowedUDPPorts = lib.optional config.services.tailscale.enable config.services.tailscale.port;
     trustedInterfaces = [ "tailscale0" ];
   };
 
   services.resolved.enable = true;
   security.polkit.enable = true;
-  services.tailscale.enable = true;
+  services.tailscale.enable = !isHyper;
   # Compressed in-RAM swap absorbs short memory spikes before earlyoom kills a build process.
   zramSwap.enable = true;
   # Without earlyoom, the kernel's OOM killer can take 15+ minutes to act while thrashing and
@@ -196,72 +200,76 @@ in
   # dashboards follow on this machine. Without it, the session is "default".
   environment.sessionVariables.AMA_SESSION = config.networking.hostName;
 
-  environment.systemPackages = with pkgs; [
-    btop
-    curl
-    difftastic
-    direnv
-    dnsutils
-    fd
-    fish
-    git
-    git-filter-repo
-    git-lfs
-    graphviz
-    htop
-    iftop
-    iperf3
-    iotop
-    jq
-    just
-    k9s
-    killall
-    kubernetes-helm
-    lsof # list open files
-    ltrace # library call monitoring
-    mermaid-cli
-    mtr
-    nix-output-monitor
-    nix-tree
-    nixfmt
-    nmap
-    nodejs_24
-    oha
-    openssh
-    (lib.lowPrio perf) # low priority so that we can to use trace from elsewhere
-    pandoc
-    python3 # Herdr's Codex hook needs it to report sessions, so a Herdr restart can resume them
-    ripgrep
-    rsync
-    socat
-    strace # system call monitoring
-    sysstat
-    tokei
-    traceroute
-    tree
-    unzip
-    vale
-    wget
-    zip
+  environment.systemPackages =
+    with pkgs;
+    [
+      btop
+      curl
+      difftastic
+      direnv
+      dnsutils
+      fd
+      fish
+      git
+      git-filter-repo
+      git-lfs
+      graphviz
+      htop
+      iftop
+      iperf3
+      iotop
+      jq
+      just
+      k9s
+      killall
+      kubernetes-helm
+      lsof # list open files
+      ltrace # library call monitoring
+      mermaid-cli
+      mtr
+      nix-output-monitor
+      nix-tree
+      nixfmt
+      nmap
+      nodejs_24
+      oha
+      openssh
+      (lib.lowPrio perf) # low priority so that we can to use trace from elsewhere
+      pandoc
+      python3 # Herdr's Codex hook needs it to report sessions, so a Herdr restart can resume them
+      ripgrep
+      rsync
+      socat
+      strace # system call monitoring
+      sysstat
+      tokei
+      traceroute
+      tree
+      unzip
+      vale
+      wget
+      zip
 
-    google-chrome
+      google-chrome
 
-    aiQuotas
-    allMyAgents
-    agents.ccusage
-    ast-outline
-    fluxReconciler
-    herdr
-    agents.hermes-agent
-    agents.rtk
-    skillshare
-    worktrunk
-  ];
+      aiQuotas
+      allMyAgents
+      worktrunk
+    ]
+    ++ lib.optionals (!isHyper) [
+      agents.ccusage
+      ast-outline
+      fluxReconciler
+      herdr
+      agents.hermes-agent
+      agents.rtk
+      skillshare
+    ];
 
   programs = {
     fish.enable = true;
     mosh.enable = true;
-    _1password.enable = true;
+    _1password.enable = !isHyper;
   };
 
   nix = {

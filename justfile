@@ -23,7 +23,13 @@ switch-remote host:
 switch-debug:
     just switch switch --print-build-logs --verbose
 
-# Deploy to the agent-fleet fleet hosts. Omit HOST for all hosts in agent-fleet/nix/fleet.json.
+# Manage the review and Hyper workers. Run without arguments for help.
+[positional-arguments]
+[working-directory: './agent-fleet']
+fleet *args:
+    @direnv exec . ./scripts/fleet "$@"
+
+# Deploy to the OpenTofu fleet. Omit HOST for all provisioned review hosts.
 [working-directory: './agent-fleet']
 agent-fleet-deploy host="":
     nix develop ..#agent-fleet -c just deploy {{ host }}
