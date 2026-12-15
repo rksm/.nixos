@@ -1,5 +1,6 @@
 {
   config,
+  isHyper,
   machine,
   pkgs,
   lib,
@@ -8,12 +9,9 @@
 
 let
   localProxy = config.services.cli-proxy-api.enableLocal;
-  # agent-1 forwards its proxy to agent-3's loopback over SSH.
+  # agent-1 forwards its proxy to each Hyper worker's loopback over SSH.
   proxyUrl =
-    if localProxy || machine == "agent-3" then
-      "http://127.0.0.1:8317"
-    else
-      "https://agent-1.taileff843.ts.net:8317";
+    if localProxy || isHyper then "http://127.0.0.1:8317" else "https://agent-1.taileff843.ts.net:8317";
   authDir = "${config.home.homeDirectory}/configs/ai/cli-proxy-api/auths/${machine}";
 
   claudeCode = pkgs.llm-agents.claude-code;
@@ -229,7 +227,7 @@ in
     };
 
     home.packages =
-      lib.optional (machine == "agent-3") (
+      lib.optional isHyper (
         pkgs.writeShellScriptBin "check-proxy" ''
           ${pkgs.curl}/bin/curl -fsS --retry 10 --retry-connrefused --retry-delay 1 \
             -H "Authorization: Bearer ${cliProxyKey}" "${proxyUrl}/v1/models" |

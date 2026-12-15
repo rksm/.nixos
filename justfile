@@ -29,6 +29,11 @@ switch-debug:
 fleet *args:
     @direnv exec . ./scripts/fleet "$@"
 
+# Refresh SSH aliases for the review and Hyper workers.
+[working-directory: './agent-fleet']
+ssh-config:
+    @just ssh-config
+
 # Deploy to the OpenTofu fleet. Omit HOST for all provisioned review hosts.
 [working-directory: './agent-fleet']
 agent-fleet-deploy host="":

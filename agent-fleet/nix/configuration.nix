@@ -1,8 +1,8 @@
 {
   config,
   inputs,
+  isHyper,
   lib,
-  machine,
   modulesPath,
   pkgs,
   ...
@@ -17,7 +17,6 @@ let
   skillshare = inputs.skillshare-nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
   worktrunk = inputs.worktrunk-nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
   sshKey = lib.removeSuffix "\n" (builtins.readFile ../ssh/id_ed25519.pub);
-  isHyper = machine == "agent-3";
   isAgent1 = config.networking.hostName == "agent-1";
   isAgent2 = config.networking.hostName == "agent-2";
 in

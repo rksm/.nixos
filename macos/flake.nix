@@ -113,6 +113,7 @@
                       inherit inputs user;
                       machine = machine.name;
                       isFleetHost = false;
+                      isHyper = false;
                     };
                     home-manager.sharedModules = [
                       ../shared/home/mr-boxington.nix

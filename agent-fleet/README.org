@@ -10,18 +10,28 @@ Powering a server off leaves it billable.
 |----------------------------+----------------------------+----------------------------------------|
 | Review bot                 | =just fleet start agent-2= | =just fleet delete agent-2=            |
 | Hyper development          | =just fleet start agent-3= | =just fleet delete agent-3 --discard=  |
+| Hyper development          | =just fleet start agent-4= | =just fleet delete agent-4 --discard=  |
 
-Only agent-3 drops all storage charges. Agent-2 keeps its review data and
-snapshots. Use =just fleet status agent-2= for the controller's assignments.
+Deleting a Hyper worker ends all charges for that worker. Agent-2 keeps its
+review data and snapshots. Use =just fleet status agent-2= for the controller's assignments.
 =just fleet pause agent-2= drains and powers it off but keeps the server.
 =just fleet snapshot agent-2= also saves a snapshot.
 
-The NixOS flake reads [[file:nix/fleet.json][the inventory]] for all three hosts. OpenTofu owns the
-shared firewall, SSH public key and review machines. The Hyper worker uses
-=hcloud= directly so it can come and go without applying a plan for the
-running review machines.
+The NixOS flake reads [[file:nix/fleet.json][the inventory]] for all four hosts. OpenTofu owns the
+shared firewall, SSH public key and review machines. The fleet commands use
+=hcloud= for Hyper workers so starting or deleting one leaves the review
+machines alone.
 
-* Hyper development on agent-3
+Run =just ssh-config= from =/etc/nixos= or =/etc/nixos/agent-fleet= to
+refresh SSH aliases on storm. It reads the review hosts from OpenTofu and
+includes the per-worker SSH files that =just fleet start= creates. Each
+Hyper worker keeps its own pinned host key until you delete the worker.
+
+* Hyper development on agent-3 and agent-4
+
+Both workers have the same setup. Each has its own checkouts, SSH host key,
+proxy tunnel and ama session. You can run them together. Replace =agent-3=
+with =agent-4= in any command below to operate on the second worker.
 
 Start the worker from storm with the fleet dev shell allowed in direnv,
 the fleet secrets unlocked, and GitHub CLI signed in.
@@ -33,10 +43,10 @@ just fleet ssh agent-3
 #+END_SRC
 
 =just fleet start agent-3= builds NixOS locally before renting a =ccx53= in Nuremberg
-with 32 dedicated vCPUs, 128 GB RAM and a 600 GB local disk. The worker
-joins the Linux ama dashboard over SSH with label, SSH host and session all
-set to =agent-3= in =~/configs/all-my-agents/config.linux.yaml=. Pick this
-machine in ama and open a project under =~/projects/hyper=.
+with 32 dedicated vCPUs, 128 GB RAM and a 600 GB local disk. The Linux
+ama dashboard connects over SSH. In =~/configs/all-my-agents/config.linux.yaml=,
+the label, SSH host and session all match the worker name. Pick the machine
+in ama and open a project under =~/projects/hyper=.
 
 - =hyper-flow= and =cc-lab/main= come from storm's committed branches and tags.
 - =hyper.video= is a worktree of =~/projects/shuttle/hyper.video-3=. The lab
@@ -49,16 +59,16 @@ machine in ama and open a project under =~/projects/hyper=.
 - The worker gets the current GitHub CLI token and Hyper Cachix netrc over
   SSH. Anyone with access to the worker can use that token, including for
   pushes. There is no Syncthing or review bot on this host.
-- A user service on agent-1 forwards CLIProxyAPI to loopback port 8317 over
-  SSH. Run =just fleet start agent-3= again after an agent-1 reboot to
+- Agent-1 forwards CLIProxyAPI over SSH to each worker’s loopback port 8317.
+  Run =just fleet start agent-3= again after an agent-1 reboot to
   restore the tunnel. This leaves existing checkouts in place.
 
 ** Save work and stop billing
 
 Finish running jobs, commit changes on named branches and run the following
 on storm. Save fetches the three repositories into remote-tracking refs
-named =agent-3-SERVERID/BRANCH= in their source repositories. It leaves
-local branches and worktrees alone. Verify the commits before deletion.
+named =agent-3-SERVERID/BRANCH= or =agent-4-SERVERID/BRANCH= in their source
+repositories. It leaves local branches and worktrees alone. Verify the commits before deletion.
 Copy any other files you want to keep separately. This includes new Git LFS
 objects, since Git only fetches their pointers. A new worker starts from
 storm's local branches. Merge saved changes there or create a local branch
@@ -313,7 +323,7 @@ use =just tf-destroy= to tear down =agent-2=; =burst-delete= runs =tofu apply -v
 * Common commands
 
 Commands that take =HOST= accept one hostname or a comma-separated list. Omit
-=HOST= to target provisioned OpenTofu hosts. Local builds include agent-3.
+=HOST= to target provisioned OpenTofu hosts. Local builds include both Hyper workers.
 
 | Command                        | Purpose                                      |
 |--------------------------------+----------------------------------------------|

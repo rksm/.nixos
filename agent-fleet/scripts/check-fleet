@@ -1,29 +1,62 @@
 #!/usr/bin/env bash
-# Exercise destructive command routing without credentials, SSH, or a cloud server.
+# Check SSH aliases and deletion without credentials or network access.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
+ssh_client=$(command -v ssh)
 export HOME=$temp XDG_RUNTIME_DIR=$temp PATH="$temp:$PATH"
 
 cat > "$temp/hcloud" <<'STUB'
 #!/usr/bin/env bash
 case "$*" in
     "server list -o json")
-        printf '[{"id":1,"name":"agent-1"},{"id":2,"name":"agent-2"},{"id":37,"name":"agent-3","labels":{"fleet":"agent-fleet","managed_by":"%s"}}]\n' "$owner"
+        cat <<SERVERS
+[
+    {"id":1,"name":"agent-1"},
+    {"id":2,"name":"agent-2"},
+    {"id":37,"name":"agent-3","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
+    {"id":48,"name":"agent-4","labels":{"fleet":"agent-fleet","managed_by":"$owner"}}
+]
+SERVERS
         ;;
     *) echo "$*" >> "$HOME/changes" ;;
 esac
 STUB
-chmod +x "$temp/hcloud"
-printf '#!/usr/bin/env bash\nexit 0\n' > "$temp/ssh"
-chmod +x "$temp/ssh"
+cat > "$temp/ssh" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >> "$HOME/tunnels"
+STUB
+cat > "$temp/tofu" <<'STUB'
+#!/usr/bin/env bash
+echo '{"server_ips":{"value":{"agent-1":"192.0.2.1","agent-2":"192.0.2.2"}}}'
+STUB
+chmod +x "$temp/hcloud" "$temp/ssh" "$temp/tofu"
 export owner=hyper-worker
-for host in agent-1 agent-2 agent-3; do
+for host in agent-1 agent-2 agent-3 agent-4; do
     if ./scripts/fleet delete "$host" --typo 2>/dev/null; then exit 1; fi
 done
-if ./scripts/fleet delete agent-3 2>/dev/null; then exit 1; fi
-if owner=other ./scripts/fleet delete agent-3 --discard 2>/dev/null; then exit 1; fi
+mkdir "$HOME/.ssh"
+for host in agent-3 agent-4; do
+    if ./scripts/fleet delete "$host" 2>/dev/null; then exit 1; fi
+    if owner=other ./scripts/fleet delete "$host" --discard 2>/dev/null; then exit 1; fi
+    printf 'Host %s\n    HostName 192.0.2.%s\n' "$host" "${host#agent-}" > "$HOME/.ssh/agent-fleet-$host.conf"
+    touch "$HOME/.ssh/agent-fleet-$host.conf.known_hosts"
+done
+just --justfile ../justfile ssh-config
+just ssh-config
+test "$(grep -Fxc 'Include ~/.ssh/agent-fleet' "$HOME/.ssh/config")" = 1
+for number in 1 2 3 4; do
+    "$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-$number" | grep -Fx "hostname 192.0.2.$number"
+done
 test ! -e "$temp/changes"
+./scripts/fleet delete agent-4 --discard
+test "$(cat "$temp/changes")" = "server delete 48"
+grep -q 'stop agent-4-proxy.service' "$temp/tunnels"
+if grep -q agent-3 "$temp/tunnels"; then exit 1; fi
+for suffix in .conf .conf.known_hosts; do
+    test -f "$HOME/.ssh/agent-fleet-agent-3$suffix"
+    test ! -e "$HOME/.ssh/agent-fleet-agent-4$suffix"
+done
 ./scripts/fleet delete agent-3 --discard
-test "$(cat "$temp/changes")" = "server delete 37"
+test "$(tail -1 "$temp/changes")" = "server delete 37"

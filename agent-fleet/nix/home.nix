@@ -1,13 +1,11 @@
 {
   inputs,
+  isHyper,
   lib,
   machine,
   pkgs,
   ...
 }:
-let
-  isHyper = machine == "agent-3";
-in
 {
   imports = [
     ../../shared/home/cli-proxy-api.nix

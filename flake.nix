@@ -133,7 +133,7 @@
           ;
       };
 
-      sharedModules = machine: homeModule: [
+      sharedModules = hostArgs: homeModule: [
         home-manager.nixosModules.home-manager
         {
           home-manager.backupFileExtension = "hm-backup";
@@ -141,10 +141,9 @@
           home-manager.useGlobalPkgs = true;
           home-manager.useUserPackages = true;
           home-manager.sharedModules = [ ./shared/home/mr-boxington.nix ];
-          home-manager.extraSpecialArgs = {
-            inherit inputs user machine;
-            isFleetHost = builtins.hasAttr machine fleet;
-            nixosConfig = self.nixosConfigurations.${machine}.config;
+          home-manager.extraSpecialArgs = hostArgs // {
+            isFleetHost = builtins.hasAttr hostArgs.machine fleet;
+            nixosConfig = self.nixosConfigurations.${hostArgs.machine}.config;
           };
           home-manager.users.${user} = import homeModule;
 
@@ -169,10 +168,16 @@
           homeModule,
           modules,
         }:
+        let
+          hostArgs = {
+            inherit inputs user machine;
+            isHyper = (fleet.${machine}.role or null) == "hyper";
+          };
+        in
         nixpkgs.lib.nixosSystem {
           inherit system;
-          specialArgs = { inherit inputs user machine; };
-          modules = modules ++ sharedModules machine homeModule;
+          specialArgs = hostArgs;
+          modules = modules ++ sharedModules hostArgs homeModule;
         };
 
       desktopMachines = [

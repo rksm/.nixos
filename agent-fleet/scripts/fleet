@@ -9,11 +9,11 @@ Run just fleet COMMAND [HOST] from /etc/nixos.
   status                  List servers, volumes and paid snapshots
   ssh HOST [COMMAND...]   Connect as robert
 
-Hyper development (agent-3)
-  start agent-3           Create and seed the worker, or reconnect it
-  status agent-3          Show server and billing state
-  save agent-3            Fetch committed branches back to storm
-  delete agent-3 --discard
+Hyper development (HOST is agent-3 or agent-4)
+  start HOST              Create and seed the worker, or reconnect it
+  status HOST             Show server and billing state
+  save HOST               Fetch committed branches back to storm
+  delete HOST --discard
                           Destroy the server, disk and IPs. No snapshot.
                           Commit and save work first. No ongoing charges.
 
@@ -27,7 +27,7 @@ Review bot (agent-2)
 HELP
 }
 
-if [[ ${1:-} == ssh && ${2:-} == agent-[123] ]]; then
+if [[ ${1:-} == ssh && ${2:-} == agent-[1234] ]]; then
     shift
     exec ssh -- "$@"
 fi
@@ -44,10 +44,10 @@ case "$#:${1:-}:${2:-}" in
     2:pause:agent-2) exec ./scripts/burst off ;;
     2:snapshot:agent-2) exec ./scripts/burst snapshot ;;
     2:delete:agent-2) exec ./scripts/burst delete ;;
-    2:start:agent-3|2:save:agent-3|2:status:agent-3) exec ./scripts/hyper "$1" ;;
-    3:delete:agent-3)
+    2:start:agent-[34]|2:save:agent-[34]|2:status:agent-[34]) exec ./scripts/hyper "$2" "$1" ;;
+    3:delete:agent-[34])
         [[ $3 == --discard ]] || { usage >&2; exit 2; }
-        exec ./scripts/hyper delete --discard
+        exec ./scripts/hyper "$2" delete --discard
         ;;
     *) usage >&2; exit 2 ;;
 esac

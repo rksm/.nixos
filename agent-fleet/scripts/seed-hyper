@@ -2,12 +2,14 @@
 # All SSH paths and field names come from literals below.
 # shellcheck disable=SC2029
 set -euo pipefail
+host=${1:?expected a Hyper worker}
+[[ $host == agent-[34] ]] || exit 2
 
 # Send only runtime credentials through SSH, never through Nix or argv.
 rsync -p --mkpath --rsync-path="sudo rsync" --chmod=F600 \
-    ../shared/secrets/hyper-video-cachix-netrc.key agent-3:/etc/nixos/shared/secrets/
+    ../shared/secrets/hyper-video-cachix-netrc.key "$host":/etc/nixos/shared/secrets/
 # Home Manager owns config.yml. Let gh write both files in a private directory.
-gh auth token --hostname github.com | ssh agent-3 '
+gh auth token --hostname github.com | ssh "$host" '
     set -lx GH_CONFIG_DIR (mktemp -d)
     or exit 1
     gh auth login --hostname github.com --with-token --insecure-storage
@@ -17,23 +19,23 @@ gh auth token --hostname github.com | ssh agent-3 '
     exit $result
 '
 for field in user.name user.email; do
-    git config --get "$field" | ssh agent-3 "read value; and git config --file ~/.gitconfig $field \"\$value\""
+    git config --get "$field" | ssh "$host" "read value; and git config --file ~/.gitconfig $field \"\$value\""
 done
-ssh agent-3 'mkdir -p ~/.codex/skills ~/.claude ~/projects/hyper ~/projects/shuttle'
-rsync -a "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix} agent-3:.codex/skills/
-scp -q "$HOME/configs/ai/codex/AGENTS.md" agent-3:.codex/AGENTS.md
-scp -q "$HOME/configs/ai/claude/CLAUDE.md" agent-3:.claude/CLAUDE.md
+ssh "$host" 'mkdir -p ~/.codex/skills ~/.claude ~/projects/hyper ~/projects/shuttle'
+rsync -a "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix} "$host":.codex/skills/
+scp -q "$HOME/configs/ai/codex/AGENTS.md" "$host":.codex/AGENTS.md
+scp -q "$HOME/configs/ai/claude/CLAUDE.md" "$host":.claude/CLAUDE.md
 
 # Populate a temporary checkout first. A retry must never reset a working branch.
 seed() {
     local repo=$1 dest="projects/$1" src="$HOME/projects/$1"
     shift
-    if ssh agent-3 "test -d $dest/.git"; then return; fi
+    if ssh "$host" "test -d $dest/.git"; then return; fi
     echo "Seeding $repo from storm"
-    ssh agent-3 "mkdir -p (dirname $dest); and git init -q -b initializing $dest.seed"
-    git -C "$src" -c push.autoSetupRemote=false push --quiet --no-verify "agent-3:$dest.seed" \
+    ssh "$host" "mkdir -p (dirname $dest); and git init -q -b initializing $dest.seed"
+    git -C "$src" -c push.autoSetupRemote=false push --quiet --no-verify "${host}:$dest.seed" \
         'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*' "$@"
-    ssh agent-3 "git -C $dest.seed switch -q main; and mv -T $dest.seed $dest"
+    ssh "$host" "git -C $dest.seed switch -q main; and mv -T $dest.seed $dest"
 }
 
 seed hyper/hyper-flow
@@ -49,7 +51,7 @@ read -r rethink baseline < <(awk '$1 == "hyper.video" {print $2, $NF; exit}' <<<
 seed "$video" refs/remotes/origin/main:refs/remotes/origin/main \
     "$rethink:refs/remotes/storm/rethink" "$baseline:refs/remotes/storm/baseline"
 
-ssh agent-3 bash <<'REMOTE'
+ssh "$host" bash <<'REMOTE'
 set -euo pipefail
 cd ~/projects/shuttle/hyper.video-3
 if ! git remote get-url origin >/dev/null 2>&1; then

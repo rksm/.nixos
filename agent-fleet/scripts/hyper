@@ -4,12 +4,17 @@
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 umask 077
+host=${1:?expected a Hyper worker}
+shift
+[[ $host =~ ^agent-[0-9]+$ ]] || exit 2
+spec=$(jq -e --arg host "$host" '.[$host] | select(.ephemeral and .role == "hyper")' nix/fleet.json)
+
 if [[ $1 != status ]]; then
-    exec 9>"${XDG_RUNTIME_DIR:?}/agent-3.lock"
-    flock -n 9 || { echo "Another agent-3 command is running." >&2; exit 1; }
+    exec 9>"${XDG_RUNTIME_DIR:?}/$host.lock"
+    flock -n 9 || { echo "Another $host command is running." >&2; exit 1; }
 fi
 
-config="$HOME/.ssh/agent-fleet-hyper"
+config="$HOME/.ssh/agent-fleet-$host.conf"
 known="$config.known_hosts"
 identity=$(realpath ../shared/secrets/agent-fleet-ssh.key)
 netrc=../shared/secrets/hyper-video-cachix-netrc.key
@@ -19,11 +24,11 @@ repos=(hyper/hyper-flow hyper/cc-lab/main shuttle/hyper.video-3)
 fail() { echo "$*" >&2; exit 1; }
 
 # Never adopt or delete a namesake. Use the ID for mutations.
-server=$(hcloud server list -o json | jq -ce '
-    map(select(.name == "agent-3")) |
+server=$(hcloud server list -o json | jq -ce --arg host "$host" '
+    map(select(.name == $host)) |
     if length == 0 then {}
     elif length == 1 and .[0].labels.fleet == "agent-fleet" and .[0].labels.managed_by == "hyper-worker"
-    then .[0] else error("Unmanaged agent-3") end')
+    then .[0] else error("Unmanaged \($host)") end')
 id=$(jq -r '.id // empty' <<<"$server")
 
 delete_worker() {
@@ -31,40 +36,41 @@ delete_worker() {
         hcloud server delete "$id"
     fi
     rm -f "$config" "$known"
-    ssh -o ConnectTimeout=10 agent-1 '
-        systemctl --user stop agent-3-proxy.service 2>/dev/null
-        rm -f ~/.ssh/agent-3.known_hosts
-    ' || echo "Server removed. Could not clean up the tunnel on agent-1." >&2
+    # shellcheck disable=SC2029 # The worker name is validated locally.
+    ssh -o ConnectTimeout=10 agent-1 "
+        systemctl --user stop $host-proxy.service 2>/dev/null
+        rm -f ~/.ssh/$host.known_hosts
+    " || echo "Server removed. Could not clean up the tunnel on agent-1." >&2
 }
 
 install_worker() {
     local temp=$1 type location image ip
-    type=$(jq -er '."agent-3".serverType' nix/fleet.json)
-    location=$(jq -er '."agent-3".location' nix/fleet.json)
-    image=$(jq -er '."agent-3".image' nix/fleet.json)
-    just build agent-3
+    type=$(jq -er '.serverType' <<<"$spec")
+    location=$(jq -er '.location' <<<"$spec")
+    image=$(jq -er '.image' <<<"$spec")
+    just build "$host"
     mkdir -p "$temp/etc/ssh"
     # nixos-anywhere preserves the permissions of / and /etc in this tree.
     chmod 755 "$temp" "$temp/etc" "$temp/etc/ssh"
     ssh-keygen -q -t ed25519 -N '' -f "$temp/etc/ssh/ssh_host_ed25519_key"
-    server=$(hcloud server create --name agent-3 --type "$type" --location "$location" \
+    server=$(hcloud server create --name "$host" --type "$type" --location "$location" \
         --image "$image" --ssh-key agent-fleet --firewall agent-fleet \
         --label fleet=agent-fleet --label managed_by=hyper-worker -o json)
     id=$(jq -er '(.server // .).id' <<<"$server")
     ip=$(jq -er '(.server // .).public_net.ipv4.ip' <<<"$server")
-    echo "Created agent-3 ($id). Installing NixOS at $ip."
+    echo "Created $host ($id). Installing NixOS at $ip."
     ssh -o BatchMode=yes -o ConnectTimeout=5 -o ConnectionAttempts=40 -o ControlPath=none \
         -o IdentitiesOnly=yes -i "$identity" -o StrictHostKeyChecking=no \
         -o UserKnownHostsFile=/dev/null "root@$ip" true
     unset SSH_PRIVATE_KEY
-    nixos-anywhere --flake ..#agent-3 -i "$identity" --extra-files "$temp" \
+    nixos-anywhere --flake "..#$host" -i "$identity" --extra-files "$temp" \
         --ssh-option IdentitiesOnly=yes --ssh-option ControlPath=none \
         --ssh-option StrictHostKeyChecking=no --ssh-option UserKnownHostsFile=/dev/null "root@$ip"
 
     # Pin the installed host key before the dashboard or any credential can reach it.
     printf '%s %s\n' "$ip" "$(cat "$temp/etc/ssh/ssh_host_ed25519_key.pub")" > "$known"
     cat > "$config" <<CONFIG
-Host agent-3
+Host $host
     HostName $ip
     User robert
     IdentityFile $identity
@@ -75,31 +81,31 @@ Host agent-3
 CONFIG
 }
 
-# The fleet key stays on agent-1. Only a loopback listener exists on agent-3.
+# The fleet key stays on agent-1. Only a loopback listener exists on the worker.
 connect_proxy() {
     # shellcheck disable=SC2087 # Pin the local public key on the controller.
     ssh agent-1 'bash -s' <<REMOTE
 set -eu
 mkdir -p ~/.ssh
-cat > ~/.ssh/agent-3.known_hosts <<'KEY'
+cat > ~/.ssh/$host.known_hosts <<'KEY'
 $(cat "$known")
 KEY
-systemctl --user stop agent-3-proxy.service 2>/dev/null || true
-systemd-run --user --collect --unit=agent-3-proxy --property=Restart=always \
+systemctl --user stop $host-proxy.service 2>/dev/null || true
+systemd-run --user --collect --unit=$host-proxy --property=Restart=always \
     --property=RestartSec=10s ssh -NT -o BatchMode=yes -o ExitOnForwardFailure=yes \
     -o ServerAliveInterval=15 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-    -o UserKnownHostsFile=~/.ssh/agent-3.known_hosts -i /etc/nixos/shared/secrets/agent-fleet-ssh.key \
+    -o UserKnownHostsFile=~/.ssh/$host.known_hosts -i /etc/nixos/shared/secrets/agent-fleet-ssh.key \
     -R 127.0.0.1:8317:127.0.0.1:8317 robert@$ip
 REMOTE
-    ssh agent-3 check-proxy
+    ssh "$host" check-proxy
 }
 
 case "$*" in
     status)
         if [[ -z $id ]]; then
-            echo "agent-3 is absent."
+            echo "$host is absent."
         else
-            jq -r '"agent-3 is \(.status) at \(.public_net.ipv4.ip). Hetzner bills until deletion."' <<<"$server"
+            jq -r '"\(.name) is \(.status) at \(.public_net.ipv4.ip). Hetzner bills until deletion."' <<<"$server"
         fi
         exit
         ;;
@@ -107,38 +113,39 @@ case "$*" in
     start)
         test -s "$identity" && test -s "$netrc" || fail "Missing fleet key or Hyper Cachix netrc"
         gh auth token --hostname github.com >/dev/null
+        just ssh-config
         ssh agent-1 'systemctl --user is-active cli-proxy-api'
         for repo in "${repos[@]}"; do
             git -C "$projects/$repo" rev-parse --verify refs/heads/main >/dev/null
         done
-        just ssh-config
-        trap 'echo "Startup failed. Check just fleet status. To delete use just fleet delete agent-3 --discard." >&2' ERR
+        trap 'echo "Startup failed. Check just fleet status. To delete use just fleet delete $host --discard." >&2' ERR
         if [[ -z $id ]]; then
-            temp=$(mktemp -d "$XDG_RUNTIME_DIR/agent-3.XXXXXXXX")
+            temp=$(mktemp -d "$XDG_RUNTIME_DIR/$host.XXXXXXXX")
             trap 'rm -rf "$temp"' EXIT
             install_worker "$temp"
         fi
         ;;
-    save) [[ -n $id ]] || fail "agent-3 is absent" ;;
+    save) [[ -n $id ]] || fail "$host is absent" ;;
     *) fail "Use just fleet for help." ;;
 esac
 
 ip=$(jq -er '(.server // .).public_net.ipv4.ip' <<<"$server")
-grep -Fxq "    HostName $ip" "$config" || fail "Missing or stale agent-3 SSH config. Refusing to reinstall."
+grep -Fxq "    HostName $ip" "$config" || fail "Missing or stale $host SSH config. Refusing to reinstall."
 if [[ $1 == save ]]; then
     for repo in "${repos[@]}"; do
-        git -C "$projects/$repo" fetch --no-tags --no-write-fetch-head "agent-3:projects/$repo" \
-            "refs/heads/*:refs/remotes/agent-3-$id/*"
+        git -C "$projects/$repo" fetch --no-tags --no-write-fetch-head "${host}:projects/$repo" \
+            "refs/heads/*:refs/remotes/$host-$id/*"
     done
-    echo "Saved branches under agent-3-$id/ in ${repos[*]}."
+    echo "Saved branches under $host-$id/ in ${repos[*]}."
     exit
 fi
-ssh -o ConnectTimeout=5 -o ConnectionAttempts=30 agent-3 'test (hostname) = agent-3; and test -e /etc/NIXOS'
-if ! ssh agent-3 check-proxy >/dev/null 2>&1; then
+actual=$(ssh -o ConnectTimeout=5 -o ConnectionAttempts=30 "$host" 'test -e /etc/NIXOS; and hostname')
+[[ $actual == "$host" ]] || fail "Expected $host, connected to $actual"
+if ! ssh "$host" check-proxy >/dev/null 2>&1; then
     connect_proxy
 fi
-if ! ssh agent-3 'test -f ~/.hyper-ready'; then
-    ./scripts/seed-hyper
-    ssh agent-3 'touch ~/.hyper-ready'
+if ! ssh "$host" 'test -f ~/.hyper-ready'; then
+    ./scripts/seed-hyper "$host"
+    ssh "$host" 'touch ~/.hyper-ready'
 fi
-echo "Ready. Use ssh agent-3 or select agent-3 in ama."
+echo "Ready. Use ssh $host or select $host in ama."
