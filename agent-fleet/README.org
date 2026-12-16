@@ -11,13 +11,11 @@ month at current Hetzner rates. The estimate includes servers, their IPv4
 addresses, backups, volumes and snapshots. It assumes the fleet stays as
 it is and excludes traffic overages.
 
-| Purpose                    | Start                      | Stop paying for compute               |
-|----------------------------+----------------------------+----------------------------------------|
-| Review bot                 | =just fleet start agent-2= | =just fleet delete agent-2=            |
-| Hyper development          | =just fleet start agent-3= | =just fleet delete agent-3 --discard=  |
-| Hyper development          | =just fleet start agent-4= | =just fleet delete agent-4 --discard=  |
-| Hyper development          | =just fleet start agent-5= | =just fleet delete agent-5 --discard=  |
-| Hyper development          | =just fleet start agent-6= | =just fleet delete agent-6 --discard=  |
+| Purpose               | Start                       | Stop paying for compute                |
+|-----------------------+-----------------------------+----------------------------------------|
+| Review bot            | =just fleet start agent-2=  | =just fleet delete agent-2=            |
+| Hyper, 32 vCPUs       | =just fleet start agent-3=  | =just fleet delete agent-3 --discard=  |
+| Hyper, 16 vCPUs       | =just fleet start agent-10= | =just fleet delete agent-10 --discard= |
 
 Deleting a Hyper worker ends all charges for that worker. Agent-2 keeps its
 review data and snapshots. Use =just fleet status agent-2= for the controller's assignments.
@@ -44,7 +42,7 @@ SSH server stays off.
 When both machines have joined the tailnet, =just fleet peers= configures
 their SSH aliases to use Tailscale IPv4. Access from fleet hosts to storm
 uses Tailscale IPv4 only, once both ends are enrolled. All fleet hosts
-(=agent-1=..=agent-6=) use the =agent-fleet-private= Hetzner firewall (only
+(=agent-1=..=agent-10=) use the =agent-fleet-private= Hetzner firewall (only
 UDP 41641 for direct WireGuard peer connections, zero public TCP ports) and
 accept SSH and Syncthing only over Tailscale. Fresh =nixos-anywhere= installs
 temporarily attach the =agent-fleet= bootstrap firewall, auto-join Tailscale
@@ -105,11 +103,15 @@ that the first boot service removes after login. Enrollment key expiry
 leaves connected machines alone.
 Their node keys have separate expiry dates.
 
-* Hyper development on agent-3 through agent-6
+* Hyper development on agent-3 through agent-10
 
-All Hyper workers have the same setup. Each has its own checkouts, SSH host key,
-proxy tunnel and ama session. You can run them together. Replace =agent-3=
-with =agent-4=, =agent-5= or =agent-6= in any command below.
+Each worker has its own checkouts, SSH host key, proxy tunnel and ama session.
+Use any worker name from the table in place of =agent-3= below.
+
+| Workers                      | Hetzner type | Dedicated vCPUs |    RAM | Local disk |
+|------------------------------+--------------+-----------------+--------+------------|
+| =agent-3= through =agent-6=  | =ccx53=      |              32 | 128 GB |     600 GB |
+| =agent-7= through =agent-10= | =ccx43=      |              16 |  64 GB |     360 GB |
 
 Start the worker from storm with the fleet dev shell allowed in direnv,
 the fleet secrets unlocked, and GitHub CLI signed in.
@@ -123,9 +125,8 @@ just fleet ssh agent-3
 A reboot or power cycle preserves the Tailscale identity on disk.
 Recreating a worker triggers [[*Tailscale enrollment][Tailscale enrollment]] again.
 
-=just fleet start agent-3= builds NixOS locally before renting a =ccx53= in Nuremberg
-with 32 dedicated vCPUs, 128 GB RAM and a 600 GB local disk. The Linux
-ama dashboard connects over SSH. In =~/configs/all-my-agents/config.linux.yaml=,
+=just fleet start= builds NixOS locally before renting a worker in Nuremberg.
+The Linux ama dashboard connects over SSH. In =~/configs/all-my-agents/config.linux.yaml=,
 the label, SSH host and session all match the worker name. Pick the machine
 in ama and open a project under =~/projects/hyper=.
 
@@ -240,7 +241,7 @@ Hyper workers. On review hosts (=agent-1=, =agent-2=), it copies the flake and
 runtime secrets (Hyper Video Cachix netrc, R2 credentials, and Syncthing
 password hash) to =/etc/nixos= with mode =0600=. It then activates the
 configuration, refreshes the agent hooks, and publishes the Skillshare skills.
-On running Hyper workers (=agent-3=..=agent-6=), it syncs the Hyper Video
+On running Hyper workers (=agent-3=..=agent-10=), it syncs the Hyper Video
 Cachix netrc, switches NixOS with the pinned host key of each worker, and
 refreshes the seeded Hyper skills across =.agents=, =.claude=, =.codex=, and
 =.gemini=, and the Claude, Codex, and Pi rule files.

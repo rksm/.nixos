@@ -13,7 +13,7 @@ from decimal import Decimal
 from costs import report
 
 server = {
-    "name": "agent-3", "status": "running", "location": {"name": "nbg1"},
+    "name": "agent-10", "status": "running", "location": {"name": "nbg1"},
     "server_type": {"name": "ccx53", "prices": [
         {"location": "ash", "price_monthly": {"gross": "99"}},
         {"location": "nbg1", "price_monthly": {"gross": "10"}},
@@ -30,6 +30,7 @@ rates = {
 }
 result = report([server, stopped], [{"size": 100}], [{"image_size": Decimal("12.5")}], rates)
 summary = " ".join(result.split())
+assert result.index("agent-2") < result.index("agent-10")
 assert "Running servers 10.00" in summary
 assert "Estimated monthly total 27.75" in summary
 PY
@@ -45,7 +46,11 @@ case "$*" in
     {"id":37,"name":"agent-3","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
     {"id":48,"name":"agent-4","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
     {"id":59,"name":"agent-5","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
-    {"id":60,"name":"agent-6","labels":{"fleet":"agent-fleet","managed_by":"$owner"}}
+    {"id":60,"name":"agent-6","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
+    {"id":61,"name":"agent-7","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
+    {"id":62,"name":"agent-8","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
+    {"id":63,"name":"agent-9","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
+    {"id":64,"name":"agent-10","labels":{"fleet":"agent-fleet","managed_by":"$owner"}}
 ]
 SERVERS
         ;;
@@ -97,7 +102,8 @@ cat <<'JSON'
     "k3": {"HostName": "agent-3", "Online": true, "TailscaleIPs": ["100.64.0.3"]},
     "k4": {"HostName": "agent-4", "Online": true, "TailscaleIPs": ["100.64.0.4"]},
     "k5": {"HostName": "agent-5", "Online": true, "TailscaleIPs": ["100.64.0.5"]},
-    "k6": {"HostName": "agent-6", "Online": true, "TailscaleIPs": ["100.64.0.6"]}
+    "k6": {"HostName": "agent-6", "Online": true, "TailscaleIPs": ["100.64.0.6"]},
+    "k10": {"HostName": "agent-10", "Online": true, "TailscaleIPs": ["100.64.0.10"]}
   }
 }
 JSON
@@ -106,11 +112,11 @@ chmod +x "$temp/hcloud" "$temp/ssh" "$temp/tofu" "$temp/tailscale"
 test "$(./scripts/tailscale-ip agent-2)" = "100.64.0.2"
 test "$(./scripts/tailscale-ip --online agent-5)" = "100.64.0.5"
 export owner=hyper-worker
-for host in agent-1 agent-2 agent-3 agent-4 agent-5 agent-6; do
+for host in agent-{1..10}; do
     if ./scripts/fleet delete "$host" --typo 2>/dev/null; then exit 1; fi
 done
 mkdir "$HOME/.ssh"
-for host in agent-3 agent-4 agent-5 agent-6; do
+for host in agent-{3..10}; do
     if ./scripts/fleet delete "$host" 2>/dev/null; then exit 1; fi
     if owner=other ./scripts/fleet delete "$host" --discard 2>/dev/null; then exit 1; fi
     printf 'Host %s\n    HostName 100.64.0.%s\n' "$host" "${host#agent-}" > "$HOME/.ssh/agent-fleet-$host.conf"
@@ -119,10 +125,10 @@ done
 just --justfile ../justfile ssh-config
 just ssh-config
 test "$(grep -Fxc 'Include ~/.ssh/agent-fleet' "$HOME/.ssh/config")" = 1
-for number in 1 2 3 4 5 6; do
+for number in {1..10}; do
     "$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-$number" | grep -Fx "hostname 100.64.0.$number"
 done
-./scripts/fleet status agent-6 | grep -Fq 'Tailscale 100.64.0.6'
+./scripts/fleet status agent-10 | grep -Fq 'Tailscale 100.64.0.10'
 if ./scripts/fleet ssh agent-99 true 2>/dev/null; then exit 1; fi
 test ! -e "$temp/changes"
 echo '[]' > "$temp/servers"

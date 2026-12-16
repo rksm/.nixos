@@ -39,7 +39,7 @@ def report(servers, volumes, snapshots, rates):
 
     running = other = addresses = backups = Decimal(0)
     ip_rates = {ip["type"]: ip["prices"] for ip in rates["primary_ips"]}
-    for server in sorted(servers, key=lambda s: s["name"]):
+    for server in sorted(servers, key=lambda s: (len(s["name"]), s["name"])):
         location = server["location"]["name"]
         model = server["server_type"]
         price = monthly(model["prices"], location)
