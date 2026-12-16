@@ -27,10 +27,11 @@ shared firewall, SSH public key and review machines. The fleet commands use
 =hcloud= for Hyper workers so starting or deleting one requires no
 OpenTofu apply.
 
+Fleet changes automatically refresh =~/.ssh/agent-fleet= on storm. The file
+lists each host directly. It combines the review hosts from OpenTofu with
+the pinned SSH settings that =just fleet start= saves for each Hyper worker.
 Run =just ssh-config= from =/etc/nixos= or =/etc/nixos/agent-fleet= to
-refresh SSH aliases on storm. It reads the review hosts from OpenTofu and
-includes the per-worker SSH files that =just fleet start= creates. Each
-Hyper worker keeps its own pinned host key until you delete the worker.
+regenerate the file manually.
 
 * SSH between machines
 
@@ -62,8 +63,8 @@ storm.
 
 Starting or deleting a worker refreshes the peer list on running machines and
 on storm. To repeat this after a manual install or a connection failure, run
-=just ssh-config= and then =just fleet peers= from storm. This preserves
-unrelated entries in =~/.ssh/authorized_keys=.
+=just fleet peers= from storm. It refreshes storm's aliases first and
+preserves unrelated entries in =~/.ssh/authorized_keys=.
 
 Home Manager generates =~/.config/all-my-agents/config.yaml= on every fleet
 host from =nix/fleet.json=, listing the other fleet hosts plus =storm= under
@@ -274,9 +275,9 @@ just deploy agent-1
 
 All servers use the shared NixOS configuration. Add a host-specific module only after a server needs different behavior.
 
-=just tf-apply= regenerates =~/.ssh/agent-fleet= from the OpenTofu state. It also
-adds =Include ~/.ssh/agent-fleet= at the top of =~/.ssh/config= once. Each entry
-uses the public IPv4 address of the server and the SSH key in this repository.
+=just tf-apply= refreshes =~/.ssh/agent-fleet= and adds
+=Include ~/.ssh/agent-fleet= at the top of =~/.ssh/config= once. Review
+hosts use their Tailscale address once enrolled.
 
 * Remove a server
 

@@ -110,7 +110,7 @@ install_worker() {
     close_control_master
     # Pin the installed host key on its Tailscale IPv4 before any credential or dashboard connects.
     printf '%s %s\n' "$tail_ip" "$pubkey" > "$known"
-    cat > "$config" <<CONFIG
+    cat > "$config.new" <<CONFIG
 Host $host
     HostName $tail_ip
     User robert
@@ -119,6 +119,8 @@ Host $host
     StrictHostKeyChecking yes
     UserKnownHostsFile $known
 CONFIG
+    mv "$config.new" "$config"
+    just ssh-config
 }
 
 # The fleet key stays on agent-1. Only a loopback listener exists on the worker.

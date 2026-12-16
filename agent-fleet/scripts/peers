@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 exec 8>"${XDG_RUNTIME_DIR:?}/agent-fleet-peers.lock"
 flock 8
 trap 'echo "SSH peer update failed. Check the machines and retry just fleet peers." >&2' ERR
+just ssh-config
 
 servers=$(hcloud server list --selector fleet=agent-fleet -o json | jq -r --slurpfile fleet nix/fleet.json '
     .[] | select(.status == "running" and $fleet[0][.name]) |

@@ -453,6 +453,9 @@ REMOTE
   log "Powering off $worker_host..."
   hcloud server poweroff "$worker_host"
   wait_for_server_status "off" 120
+  if [[ "$mode" == "off" ]]; then
+    just --justfile "$justfile" ssh-config
+  fi
   log "$worker_host is powered off."
 }
 

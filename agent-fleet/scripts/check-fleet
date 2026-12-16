@@ -126,6 +126,7 @@ just --justfile ../justfile ssh-config
 just ssh-config
 test "$(grep -Fxc 'Include ~/.ssh/agent-fleet' "$HOME/.ssh/config")" = 1
 for number in {1..10}; do
+    test "$(grep -Fxc "Host agent-$number" "$HOME/.ssh/agent-fleet")" = 1
     "$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-$number" | grep -Fx "hostname 100.64.0.$number"
 done
 ./scripts/fleet status agent-10 | grep -Fq 'Tailscale 100.64.0.10'
@@ -133,6 +134,8 @@ if ./scripts/fleet ssh agent-99 true 2>/dev/null; then exit 1; fi
 test ! -e "$temp/changes"
 echo '[]' > "$temp/servers"
 ./scripts/fleet delete agent-4 --discard
+if grep -Fxq 'Host agent-4' "$HOME/.ssh/agent-fleet"; then exit 1; fi
+grep -Fxq 'Host agent-10' "$HOME/.ssh/agent-fleet"
 test "$(cat "$temp/changes")" = "server delete 48"
 grep -Fq 'tailscale logout' "$temp/tunnels"
 grep -Fxq -- '-O exit agent-4' "$temp/tunnels"
