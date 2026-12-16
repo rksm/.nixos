@@ -2,6 +2,7 @@
 # runs as a user service, with its config, the programs for its prompt box's
 # suggestions, its address on the tailnet, and Ama, the desktop app that opens it.
 # Its package also puts `ama` on the PATH, which starts and drives the agents.
+# Deployment guide for all host roles: ~/projects/ai/all-my-agents/docs/deploying.md.
 {
   inputs,
   lib,

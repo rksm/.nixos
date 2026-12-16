@@ -19,11 +19,14 @@
     ../../shared/home/pi-herdr.nix
   ];
 
-  # Routines of all-my-agents (ROUTINES.org in its repo): a user timer runs
-  # `ama routine tick` each minute. agent-1 is always on, so the first
-  # routine, infra-guard, runs there. No dashboard runs on the fleet, so
-  # `enable` stays off.
+  # All My Agents (`ama`, see ~/projects/ai/all-my-agents/docs/deploying.md):
+  # Every fleet host must enable `agents.enable` (or `routines.enable`) in
+  # home-manager so `ama` is on PATH, `linger` is checked, and
+  # `ama-routine-tick.timer` runs each minute (`--waits-only` where routines are
+  # off, so `ama wait` works on every worker). agent-1 also runs routines. No
+  # dashboard runs on the fleet, so `enable` stays off.
   services.all-my-agents = {
+    agents.enable = true;
     session = machine;
     routines.enable = machine == "agent-1";
   };

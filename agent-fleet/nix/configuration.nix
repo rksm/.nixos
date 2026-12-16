@@ -10,8 +10,9 @@
 let
   agents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   aiQuotas = inputs.ai-quotas.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  # `ama`: a dashboard on another machine starts and drives this machine's agents with it, over SSH.
-  allMyAgents = inputs.all-my-agents.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  # `ama` itself is installed by the home-manager module (`services.all-my-agents.agents.enable`
+  # in ./home.nix) so the waits tick timer and linger check are always wired up together.
+  # See ~/projects/ai/all-my-agents/docs/deploying.md.
   fluxReconciler = inputs.flux-reconciler.packages.${pkgs.stdenv.hostPlatform.system}.default;
   herdr = inputs.herdr-nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
   skillshare = inputs.skillshare-nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
@@ -265,7 +266,6 @@ in
       google-chrome
 
       aiQuotas
-      allMyAgents
       worktrunk
     ]
     ++ lib.optionals (!isHyper) [

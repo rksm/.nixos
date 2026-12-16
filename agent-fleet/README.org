@@ -98,6 +98,11 @@ ama dashboard connects over SSH. In =~/configs/all-my-agents/config.linux.yaml=,
 the label, SSH host and session all match the worker name. Pick the machine
 in ama and open a project under =~/projects/hyper=.
 
+For the full =all-my-agents= (=ama=) host requirements and verification checklist
+(home-manager =services.all-my-agents.agents.enable= for =ama-routine-tick.timer=
+and =ama wait=, =linger = true=, =MaxSessions = 64=, =AMA_SESSION=, harnesses),
+see [[file:~/projects/ai/all-my-agents/docs/deploying.md][~/projects/ai/all-my-agents/docs/deploying.md]].
+
 - =hyper-flow= and =cc-lab/main= come from storm's committed branches and tags.
 - =hyper.video= is a worktree of =~/projects/shuttle/hyper.video-3=. The lab
   uses the =.cc-rethink= and =.cc-lab-baseline= worktrees beside it.
