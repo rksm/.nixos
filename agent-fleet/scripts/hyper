@@ -109,7 +109,7 @@ case "$*" in
         fi
         exit
         ;;
-    "delete --discard") delete_worker; exit ;;
+    "delete --discard") delete_worker; exec ./scripts/peers ;;
     start)
         test -s "$identity" && test -s "$netrc" || fail "Missing fleet key or Hyper Cachix netrc"
         gh auth token --hostname github.com >/dev/null
@@ -148,4 +148,6 @@ if ! ssh "$host" 'test -f ~/.hyper-ready'; then
     ./scripts/seed-hyper "$host"
     ssh "$host" 'touch ~/.hyper-ready'
 fi
+trap - ERR
+./scripts/peers
 echo "Ready. Use ssh $host or select $host in ama."

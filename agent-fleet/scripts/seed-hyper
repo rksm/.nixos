@@ -3,7 +3,7 @@
 # shellcheck disable=SC2029
 set -euo pipefail
 host=${1:?expected a Hyper worker}
-[[ $host == agent-[34] ]] || exit 2
+[[ $host == agent-[3-5] ]] || exit 2
 
 # Send only runtime credentials through SSH, never through Nix or argv.
 rsync -p --mkpath --rsync-path="sudo rsync" --chmod=F600 \

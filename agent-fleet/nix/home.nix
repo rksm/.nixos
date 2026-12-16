@@ -79,6 +79,7 @@
     ssh = lib.mkIf (!isHyper) {
       enable = true;
       enableDefaultConfig = false;
+      includes = [ "fleet-peers" ];
       settings."agent-2 agent-2.taileff843.ts.net" = {
         User = "robert";
         IdentityFile = "/etc/nixos/shared/secrets/agent-fleet-ssh.key";

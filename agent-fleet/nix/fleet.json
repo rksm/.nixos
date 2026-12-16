@@ -24,5 +24,12 @@
     "serverType": "ccx53",
     "ephemeral": true,
     "role": "hyper"
+  },
+  "agent-5": {
+    "image": "debian-12",
+    "location": "nbg1",
+    "serverType": "ccx53",
+    "ephemeral": true,
+    "role": "hyper"
   }
 }

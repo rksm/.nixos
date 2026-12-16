@@ -705,6 +705,7 @@ EOF
   fi
 
   ensure_worker_ready_after_boot
+  ./scripts/peers
 
   # Drop any stale host key for agent-2 from the controller's bot known_hosts before verify=true.
   ssh_run "$controller_host" <<'REMOTE'
@@ -859,6 +860,7 @@ cmd_delete() {
     warn "Controller reports preferredHost='$preferred' instead of '$controller_host'."
   fi
   log "Burst worker $worker_host deleted ($worker_volume retained)."
+  ./scripts/peers
 }
 
 usage() {

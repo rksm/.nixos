@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Storm is already trusted by every machine. Exchange only public keys over
+# those pinned connections, and replace the old list when a server goes away.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+exec 8>"${XDG_RUNTIME_DIR:?}/agent-fleet-peers.lock"
+flock 8
+trap 'echo "SSH peer update failed. Check the machines and retry just fleet peers." >&2' ERR
+
+servers=$(hcloud server list --selector fleet=agent-fleet -o json | jq -r --slurpfile fleet nix/fleet.json '
+    .[] | select(.status == "running" and $fleet[0][.name]) |
+    select(.labels.managed_by == (if $fleet[0][.name].role == "hyper" then "hyper-worker" else "opentofu" end)) |
+    [.name, .public_net.ipv4.ip] | @tsv' | sort)
+[[ -n $servers ]] || exit 0
+
+ssh_opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ControlPath=none -o StrictHostKeyChecking=yes)
+hosts=()
+peers=()
+while read -r host ip; do
+    [[ $host =~ ^agent-[0-9]+$ && $ip =~ ^[0-9.]+$ ]]
+    if ! ssh -G -T "$host" | grep -Fx "hostname $ip" >/dev/null; then
+        echo "Missing or stale SSH address for $host. Check just ssh-config." >&2
+        exit 1
+    fi
+    keys=$(ssh "${ssh_opts[@]}" "$host" bash <<'REMOTE'
+set -eu
+umask 077
+mkdir -p ~/.ssh
+cd ~/.ssh
+if [[ ! -e fleet_ed25519 ]]; then
+    ssh-keygen -q -t ed25519 -N '' -f fleet_ed25519
+fi
+hostname
+ssh-keygen -y -f fleet_ed25519 | cut -d' ' -f2
+sudo -n cut -d' ' -f2 /etc/ssh/ssh_host_ed25519_key.pub
+REMOTE
+    )
+    mapfile -t fields <<<"$keys"
+    # An OpenSSH Ed25519 public key encodes to 68 base64 characters.
+    key='^[A-Za-z0-9+/]{68}$'
+    if [[ ${#fields[@]} != 3 || ${fields[0]} != "$host" || ! ${fields[1]} =~ $key || ! ${fields[2]} =~ $key ]]; then
+        echo "Unexpected identity from $host" >&2
+        exit 1
+    fi
+    hosts+=("$host")
+    peers+=("$host $ip ${fields[1]} ${fields[2]}")
+done <<<"$servers"
+
+for host in "${hosts[@]}"; do
+    echo "Updating SSH peers on $host"
+    {
+        cat <<'REMOTE'
+set -euo pipefail
+umask 077
+cd ~/.ssh
+tmp=$(mktemp -d .peers.XXXXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+touch "$tmp"/{fleet-peers,fleet-known_hosts,authorized_keys}
+if [[ -e authorized_keys ]]; then
+    awk '!/ agent-fleet-peer:agent-[0-9]+$/' authorized_keys > "$tmp/authorized_keys"
+fi
+self=$(hostname)
+while read -r peer ip userkey hostkey; do
+    [[ $peer != "$self" ]] || continue
+    echo "from=\"$ip\" ssh-ed25519 $userkey agent-fleet-peer:$peer" >> "$tmp/authorized_keys"
+    echo "$ip ssh-ed25519 $hostkey" >> "$tmp/fleet-known_hosts"
+    cat >> "$tmp/fleet-peers" <<CONFIG
+Host $peer
+    HostName $ip
+    User robert
+    IdentityFile ~/.ssh/fleet_ed25519
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+    UserKnownHostsFile ~/.ssh/fleet-known_hosts
+CONFIG
+done <<'PEERS'
+REMOTE
+        printf '%s\n' "${peers[@]}"
+        cat <<'REMOTE'
+PEERS
+mv "$tmp"/{authorized_keys,fleet-known_hosts,fleet-peers} .
+if ! grep -Fxq 'Include fleet-peers' config 2>/dev/null; then
+    printf 'Include fleet-peers\n\n' > "$tmp/config"
+    if [[ -e config ]]; then cat config >> "$tmp/config"; fi
+    mv "$tmp/config" config
+fi
+REMOTE
+    } | ssh "${ssh_opts[@]}" "$host" bash
+done

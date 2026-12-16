@@ -24,7 +24,11 @@ let
           "grok-commands"
         ]
       ) home.home.packages;
-      tunneled = machine == "agent-3" || machine == "agent-4";
+      tunneled = builtins.elem machine [
+        "agent-3"
+        "agent-4"
+        "agent-5"
+      ];
       endpoint =
         if enabled || tunneled then "http://127.0.0.1:8317" else "https://agent-1.taileff843.ts.net:8317";
     in
@@ -45,9 +49,15 @@ let
     true;
 in
 {
-  defaults = lib.genAttrs [ "storm" "tuxedo" "agent-1" "agent-2" "agent-3" "agent-4" ] (
-    machine: check machine null
-  );
+  defaults = lib.genAttrs [
+    "storm"
+    "tuxedo"
+    "agent-1"
+    "agent-2"
+    "agent-3"
+    "agent-4"
+    "agent-5"
+  ] (machine: check machine null);
   localFallback = lib.genAttrs [ "storm" "tuxedo" ] (machine: check machine true);
   disabledServer = check "agent-1" false;
 }

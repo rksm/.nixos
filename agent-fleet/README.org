@@ -11,27 +11,45 @@ Powering a server off leaves it billable.
 | Review bot                 | =just fleet start agent-2= | =just fleet delete agent-2=            |
 | Hyper development          | =just fleet start agent-3= | =just fleet delete agent-3 --discard=  |
 | Hyper development          | =just fleet start agent-4= | =just fleet delete agent-4 --discard=  |
+| Hyper development          | =just fleet start agent-5= | =just fleet delete agent-5 --discard=  |
 
 Deleting a Hyper worker ends all charges for that worker. Agent-2 keeps its
 review data and snapshots. Use =just fleet status agent-2= for the controller's assignments.
 =just fleet pause agent-2= drains and powers it off but keeps the server.
 =just fleet snapshot agent-2= also saves a snapshot.
 
-The NixOS flake reads [[file:nix/fleet.json][the inventory]] for all four hosts. OpenTofu owns the
+The NixOS flake reads [[file:nix/fleet.json][the inventory]] for all five hosts. OpenTofu owns the
 shared firewall, SSH public key and review machines. The fleet commands use
-=hcloud= for Hyper workers so starting or deleting one leaves the review
-machines alone.
+=hcloud= for Hyper workers so starting or deleting one requires no
+OpenTofu apply.
 
 Run =just ssh-config= from =/etc/nixos= or =/etc/nixos/agent-fleet= to
 refresh SSH aliases on storm. It reads the review hosts from OpenTofu and
 includes the per-worker SSH files that =just fleet start= creates. Each
 Hyper worker keeps its own pinned host key until you delete the worker.
 
-* Hyper development on agent-3 and agent-4
+* SSH between machines
 
-Both workers have the same setup. Each has its own checkouts, SSH host key,
+From any running fleet machine, use =ssh agent-5= or the name of another
+machine. All five machines use OpenSSH over public IPv4. Only =agent-1=
+and =agent-2= also join Tailscale.
+
+Each machine creates its own =~/.ssh/fleet_ed25519= key. Storm collects
+the public keys and pins the SSH host keys over its verified connections.
+Each peer can log in as =robert= from its own public IPv4 address. This
+account can use passwordless sudo, so a compromise of one machine can
+affect the entire fleet.
+
+Starting or deleting a worker refreshes the peer list on running machines.
+To repeat this after a manual install or a connection failure, run
+=just ssh-config= and then =just fleet peers= from storm. This preserves
+unrelated entries in =~/.ssh/authorized_keys=.
+
+* Hyper development on agent-3, agent-4 and agent-5
+
+All three workers have the same setup. Each has its own checkouts, SSH host key,
 proxy tunnel and ama session. You can run them together. Replace =agent-3=
-with =agent-4= in any command below to operate on the second worker.
+with =agent-4= or =agent-5= in any command below.
 
 Start the worker from storm with the fleet dev shell allowed in direnv,
 the fleet secrets unlocked, and GitHub CLI signed in.
@@ -67,8 +85,8 @@ in ama and open a project under =~/projects/hyper=.
 
 Finish running jobs, commit changes on named branches and run the following
 on storm. Save fetches the three repositories into remote-tracking refs
-named =agent-3-SERVERID/BRANCH= or =agent-4-SERVERID/BRANCH= in their source
-repositories. It leaves local branches and worktrees alone. Verify the commits before deletion.
+named =HOST-SERVERID/BRANCH= in their source repositories. It leaves local
+branches and worktrees alone. Verify the commits before deletion.
 Copy any other files you want to keep separately. This includes new Git LFS
 objects, since Git only fetches their pointers. A new worker starts from
 storm's local branches. Merge saved changes there or create a local branch
@@ -323,7 +341,7 @@ use =just tf-destroy= to tear down =agent-2=; =burst-delete= runs =tofu apply -v
 * Common commands
 
 Commands that take =HOST= accept one hostname or a comma-separated list. Omit
-=HOST= to target provisioned OpenTofu hosts. Local builds include both Hyper workers.
+=HOST= to target provisioned OpenTofu hosts. Local builds include all three Hyper workers.
 
 | Command                        | Purpose                                      |
 |--------------------------------+----------------------------------------------|
