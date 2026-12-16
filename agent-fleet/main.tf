@@ -100,7 +100,7 @@ resource "hcloud_firewall" "fleet" {
   }
 }
 
-# Tailscale-only ingress for agent-2..agent-5: no public TCP ports open.
+# Tailscale-only ingress for all fleet hosts: no public TCP ports open.
 # UDP 41641 allows direct encrypted WireGuard peer connections instead of DERP relay.
 resource "hcloud_firewall" "fleet_private" {
   name   = "agent-fleet-private"

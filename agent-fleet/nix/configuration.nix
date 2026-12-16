@@ -116,7 +116,7 @@ in
         script = ''
           key_file=/var/lib/tailscale/bootstrap-auth-key
           trap 'rm -f "$key_file"' EXIT
-          ${pkgs.tailscale}/bin/tailscale wait --timeout=60s
+          # tailscale wait requires an assigned IP, which a new host only gets after login.
           state="$(${pkgs.tailscale}/bin/tailscale status --json | ${pkgs.jq}/bin/jq -r '.BackendState // ""')"
           if [ "$state" != "Running" ]; then
             ${pkgs.tailscale}/bin/tailscale up --timeout=60s --auth-key="file:$key_file"

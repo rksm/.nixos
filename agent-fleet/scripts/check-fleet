@@ -17,7 +17,8 @@ case "$*" in
     {"id":2,"name":"agent-2"},
     {"id":37,"name":"agent-3","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
     {"id":48,"name":"agent-4","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
-    {"id":59,"name":"agent-5","labels":{"fleet":"agent-fleet","managed_by":"$owner"}}
+    {"id":59,"name":"agent-5","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
+    {"id":60,"name":"agent-6","labels":{"fleet":"agent-fleet","managed_by":"$owner"}}
 ]
 SERVERS
         ;;
@@ -68,7 +69,8 @@ cat <<'JSON'
     "k2": {"HostName": "agent-2", "Online": true, "TailscaleIPs": ["100.64.0.2"]},
     "k3": {"HostName": "agent-3", "Online": true, "TailscaleIPs": ["100.64.0.3"]},
     "k4": {"HostName": "agent-4", "Online": true, "TailscaleIPs": ["100.64.0.4"]},
-    "k5": {"HostName": "agent-5", "Online": true, "TailscaleIPs": ["100.64.0.5"]}
+    "k5": {"HostName": "agent-5", "Online": true, "TailscaleIPs": ["100.64.0.5"]},
+    "k6": {"HostName": "agent-6", "Online": true, "TailscaleIPs": ["100.64.0.6"]}
   }
 }
 JSON
@@ -77,11 +79,11 @@ chmod +x "$temp/hcloud" "$temp/ssh" "$temp/tofu" "$temp/tailscale"
 test "$(./scripts/tailscale-ip agent-2)" = "100.64.0.2"
 test "$(./scripts/tailscale-ip --online agent-5)" = "100.64.0.5"
 export owner=hyper-worker
-for host in agent-1 agent-2 agent-3 agent-4 agent-5; do
+for host in agent-1 agent-2 agent-3 agent-4 agent-5 agent-6; do
     if ./scripts/fleet delete "$host" --typo 2>/dev/null; then exit 1; fi
 done
 mkdir "$HOME/.ssh"
-for host in agent-3 agent-4 agent-5; do
+for host in agent-3 agent-4 agent-5 agent-6; do
     if ./scripts/fleet delete "$host" 2>/dev/null; then exit 1; fi
     if owner=other ./scripts/fleet delete "$host" --discard 2>/dev/null; then exit 1; fi
     printf 'Host %s\n    HostName 100.64.0.%s\n' "$host" "${host#agent-}" > "$HOME/.ssh/agent-fleet-$host.conf"
@@ -90,9 +92,11 @@ done
 just --justfile ../justfile ssh-config
 just ssh-config
 test "$(grep -Fxc 'Include ~/.ssh/agent-fleet' "$HOME/.ssh/config")" = 1
-for number in 1 2 3 4 5; do
+for number in 1 2 3 4 5 6; do
     "$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-$number" | grep -Fx "hostname 100.64.0.$number"
 done
+./scripts/fleet status agent-6 | grep -Fq 'Tailscale 100.64.0.6'
+if ./scripts/fleet ssh agent-99 true 2>/dev/null; then exit 1; fi
 test ! -e "$temp/changes"
 echo '[]' > "$temp/servers"
 ./scripts/fleet delete agent-4 --discard
@@ -184,10 +188,10 @@ printf '%s | NIX_SSHOPTS=%s\n' "$*" "${NIX_SSHOPTS:-}" >> "$HOME/switch.log"
 STUB
 chmod +x "$temp/rsync" "$temp/nixos-rebuild"
 
-./scripts/seed-hyper --skills agent-5
+./scripts/seed-hyper --skills agent-6
 for target in .agents .claude .codex .gemini; do
-    grep -Fq "agent-5:$target/skills/" "$HOME/rsync.log"
-    grep -Fq "$HOME/projects/ai/skillshare/skills/code/yeet/ agent-5:$target/skills/code__yeet/" "$HOME/rsync.log"
+    grep -Fq "agent-6:$target/skills/" "$HOME/rsync.log"
+    grep -Fq "$HOME/projects/ai/skillshare/skills/code/yeet/ agent-6:$target/skills/code__yeet/" "$HOME/rsync.log"
 done
 for skill in org-mode technical-writing rust-best-practices use-nix babysit cleanup grilling grill-me handoff review-and-fix tldr pr-comments-tracking pr-description pr-implementation pr-review-and-fix pr-review-authoring code-explainer lessismore lessismore-audit lessismore-debt lessismore-help lessismore-review; do
     grep -Fq "$HOME/projects/ai/skillshare/skills/$skill" "$HOME/rsync.log"
@@ -237,7 +241,8 @@ if grep -Fq 'agent-5' "$HOME/switch.log"; then exit 1; fi
 rm -f "$temp/rsync" "$temp/nixos-rebuild" "$temp/tailscale"
 
 # Isolate enrollment from both the real key and the network.
-mkdir -p "$temp/agent-fleet/scripts" "$temp/shared/secrets"
+mkdir -p "$temp/agent-fleet/scripts" "$temp/agent-fleet/nix" "$temp/shared/secrets"
+cp nix/fleet.json "$temp/agent-fleet/nix/"
 cp scripts/{tailscale-login,fleet} "$temp/agent-fleet/scripts/"
 cd "$temp/agent-fleet"
 cat > "$temp/git-crypt" <<'STUB'
@@ -268,7 +273,7 @@ if grep -q auth-key "$temp/login"; then exit 1; fi
 ./scripts/tailscale-login --write-bootstrap-key "$temp/boot.key" 2>/dev/null
 cmp "$temp/key" "$temp/boot.key"
 test "$(stat -c %a "$temp/boot.key")" = 600
-accepted=$(./scripts/tailscale-login agent-5 2>&1)
+accepted=$(./scripts/tailscale-login agent-6 2>&1)
 [[ $accepted == *2099-01-01* && $accepted != *browser* ]]
 rejected=$(reject=1 ./scripts/tailscale-login agent-5 2>&1)
 [[ $rejected == *"may have expired"*browser* ]]

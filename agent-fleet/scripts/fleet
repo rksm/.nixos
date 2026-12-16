@@ -3,7 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 usage() {
-    cat <<'HELP'
+    local workers
+    workers=$(jq -r '[to_entries[] | select(.value.role == "hyper") | .key] | join(", ")' nix/fleet.json)
+    cat <<HELP
 Run just fleet COMMAND [HOST] from /etc/nixos.
 
   status                  List servers, volumes and paid snapshots
@@ -14,7 +16,7 @@ Run just fleet COMMAND [HOST] from /etc/nixos.
   tailscale-key FILE YYYY-MM-DD
                           Encrypt a new key from an absolute path and record its expiry
 
-Hyper development (HOST is agent-3, agent-4 or agent-5)
+Hyper development ($workers)
   start HOST              Create and seed the worker, or reconnect it
   status HOST             Show server and billing state
   save HOST               Fetch committed branches back to storm
@@ -32,7 +34,8 @@ Review bot (agent-2)
 HELP
 }
 
-if [[ ${1:-} == ssh && ${2:-} == agent-[1-5] ]]; then
+if [[ ${1:-} == ssh && ${2:-} =~ ^agent-[0-9]+$ ]]; then
+    jq -e --arg host "$2" 'has($host)' nix/fleet.json >/dev/null || { usage >&2; exit 2; }
     shift
     exec ssh -- "$@"
 fi
@@ -54,8 +57,8 @@ case "$#:${1:-}:${2:-}" in
     2:pause:agent-2) exec ./scripts/burst off ;;
     2:snapshot:agent-2) exec ./scripts/burst snapshot ;;
     2:delete:agent-2) exec ./scripts/burst delete ;;
-    2:start:agent-[3-5]|2:save:agent-[3-5]|2:status:agent-[3-5]) exec ./scripts/hyper "$2" "$1" ;;
-    3:delete:agent-[3-5])
+    2:start:agent-*|2:save:agent-*|2:status:agent-*) exec ./scripts/hyper "$2" "$1" ;;
+    3:delete:agent-*)
         [[ $3 == --discard ]] || { usage >&2; exit 2; }
         exec ./scripts/hyper "$2" delete --discard
         ;;

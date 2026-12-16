@@ -12,13 +12,14 @@ Powering a server off leaves it billable.
 | Hyper development          | =just fleet start agent-3= | =just fleet delete agent-3 --discard=  |
 | Hyper development          | =just fleet start agent-4= | =just fleet delete agent-4 --discard=  |
 | Hyper development          | =just fleet start agent-5= | =just fleet delete agent-5 --discard=  |
+| Hyper development          | =just fleet start agent-6= | =just fleet delete agent-6 --discard=  |
 
 Deleting a Hyper worker ends all charges for that worker. Agent-2 keeps its
 review data and snapshots. Use =just fleet status agent-2= for the controller's assignments.
 =just fleet pause agent-2= drains and powers it off but keeps the server.
 =just fleet snapshot agent-2= also saves a snapshot.
 
-The NixOS flake reads [[file:nix/fleet.json][the inventory]] for all five hosts. OpenTofu owns the
+The NixOS flake reads [[file:nix/fleet.json][the inventory]] for all hosts. OpenTofu owns the
 shared firewall, SSH public key and review machines. The fleet commands use
 =hcloud= for Hyper workers so starting or deleting one requires no
 OpenTofu apply.
@@ -31,14 +32,14 @@ Hyper worker keeps its own pinned host key until you delete the worker.
 * SSH between machines
 
 From any running fleet machine, use =ssh agent-5= or =ssh storm= to connect to
-another machine. All five fleet hosts and storm run OpenSSH with public keys.
+another machine. All fleet hosts and storm run OpenSSH with public keys.
 Password and keyboard-interactive authentication are disabled. The Tailscale
 SSH server stays off.
 
 When both machines have joined the tailnet, =just fleet peers= configures
 their SSH aliases to use Tailscale IPv4. Access from fleet hosts to storm
-uses Tailscale IPv4 only, once both ends are enrolled. All five fleet hosts
-(=agent-1=..=agent-5=) use the =agent-fleet-private= Hetzner firewall (only
+uses Tailscale IPv4 only, once both ends are enrolled. All fleet hosts
+(=agent-1=..=agent-6=) use the =agent-fleet-private= Hetzner firewall (only
 UDP 41641 for direct WireGuard peer connections, zero public TCP ports) and
 accept SSH and Syncthing only over Tailscale. Fresh =nixos-anywhere= installs
 temporarily attach the =agent-fleet= bootstrap firewall, auto-join Tailscale
@@ -79,10 +80,10 @@ sockets never go stale.
 
 Run =just fleet tailscale-key= on storm to see the recorded expiry date.
 New machines use the fleet enrollment key automatically. Setup prints the
-date before provisioning and warns on the expiry date. If the date has
-passed or Tailscale rejects the key, follow the browser link to join the
-same tailnet as storm. The server remains billable during the five-minute
-login window. Run =just fleet start agent-3= again to retry on agent-3.
+date before provisioning and warns on the expiry date. After that date,
+setup stops before renting a new Hyper worker. If Tailscale rejects the
+key at first boot, the new server remains billable. Rotate the key and
+recreate the empty worker after checking its status.
 
 To rotate the key, save a new reusable auth key in a private file and use
 the expiry date from the [[https://login.tailscale.com/admin/settings/keys][Tailscale admin console]]. For example, for a key
@@ -94,15 +95,16 @@ just fleet tailscale-key "$XDG_RUNTIME_DIR/tailscale.key" 2027-03-16
 
 Commit =shared/secrets/agent-fleet-tailscale.enc= after rotation. The file
 contains the key and its date, encrypted together with git-crypt. It stays
-encrypted in the checkout. Storm passes the key to =tailscale up= over SSH
-on standard input. Enrollment key expiry leaves connected machines alone.
+encrypted in the checkout. The installer copies the key to a private file
+that the first boot service removes after login. Enrollment key expiry
+leaves connected machines alone.
 Their node keys have separate expiry dates.
 
-* Hyper development on agent-3, agent-4 and agent-5
+* Hyper development on agent-3 through agent-6
 
-All three workers have the same setup. Each has its own checkouts, SSH host key,
+All Hyper workers have the same setup. Each has its own checkouts, SSH host key,
 proxy tunnel and ama session. You can run them together. Replace =agent-3=
-with =agent-4= or =agent-5= in any command below.
+with =agent-4=, =agent-5= or =agent-6= in any command below.
 
 Start the worker from storm with the fleet dev shell allowed in direnv,
 the fleet secrets unlocked, and GitHub CLI signed in.
@@ -233,7 +235,7 @@ Hyper workers. On review hosts (=agent-1=, =agent-2=), it copies the flake and
 runtime secrets (Hyper Video Cachix netrc, R2 credentials, and Syncthing
 password hash) to =/etc/nixos= with mode =0600=. It then activates the
 configuration, refreshes the agent hooks, and publishes the Skillshare skills.
-On running Hyper workers (=agent-3=..=agent-5=), it syncs the Hyper Video
+On running Hyper workers (=agent-3=..=agent-6=), it syncs the Hyper Video
 Cachix netrc, switches NixOS with the pinned host key of each worker, and
 refreshes the seeded Hyper skills across =.agents=, =.claude=, =.codex=, and
 =.gemini=, and the Claude, Codex, and Pi rule files.

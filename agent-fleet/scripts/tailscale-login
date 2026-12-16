@@ -44,8 +44,9 @@ case "$#:${1:-}" in
         git-crypt smudge < "$secret" | jq -er .key > "$dest"
         chmod 600 "$dest"
         exit 0 ;;
-    1:agent-[1-5]|2:agent-[1-5])
+    1:agent-*|2:agent-*)
         host=$1
+        jq -e --arg host "$host" 'has($host)' nix/fleet.json >/dev/null || exit 2
         case "$host" in
             agent-[12]) remote=(just _ssh "$host") ;;
             *) remote=(ssh -T -o StrictHostKeyChecking=yes "$host") ;;

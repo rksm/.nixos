@@ -15,9 +15,8 @@ case "${1:-}" in
 esac
 host=${1:?expected a Hyper worker}
 target_host=${2:-$host}
-[[ $host == agent-[3-5] ]] || exit 2
-
 script_dir=$(cd "$(dirname "$0")" && pwd)
+jq -e --arg host "$host" '.[$host].role == "hyper"' "$script_dir/../nix/fleet.json" >/dev/null || exit 2
 secrets_dir=$(cd "$script_dir/../../shared/secrets" && pwd)
 read -r -a ssh_cmd <<< "${RSYNC_RSH:-ssh}"
 
