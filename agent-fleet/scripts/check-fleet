@@ -119,7 +119,7 @@ test "$(cat "$auth")" = unrelated
 test ! -s "$temp/agent-1/.ssh/fleet-peers"
 
 # Check Hyper skill seeding (.claude, .codex, .gemini) and fleet deploy/switch with and without Hyper workers.
-mkdir -p "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix}
+mkdir -p "$HOME/projects/ai/skillshare/skills/"{babysit,cleanup,code-explainer,code/yeet,grill-me,grilling,handoff,lessismore,lessismore-audit,lessismore-debt,lessismore-help,lessismore-review,org-mode,pr-comments-tracking,pr-description,pr-implementation,pr-review-and-fix,pr-review-authoring,review-and-fix,rust-best-practices,technical-writing,tldr,use-nix}
 cat > "$temp/rsync" <<'STUB'
 #!/usr/bin/env bash
 printf '%s | RSYNC_RSH=%s\n' "$*" "${RSYNC_RSH:-}" >> "$HOME/rsync.log"
@@ -131,10 +131,11 @@ STUB
 chmod +x "$temp/rsync" "$temp/nixos-rebuild"
 
 ./scripts/seed-hyper --skills agent-5
-for target in .claude .codex .gemini; do
+for target in .agents .claude .codex .gemini; do
     grep -Fq "agent-5:$target/skills/" "$HOME/rsync.log"
+    grep -Fq "$HOME/projects/ai/skillshare/skills/code/yeet/ agent-5:$target/skills/code__yeet/" "$HOME/rsync.log"
 done
-for skill in org-mode technical-writing rust-best-practices use-nix; do
+for skill in org-mode technical-writing rust-best-practices use-nix babysit cleanup grilling grill-me handoff review-and-fix tldr pr-comments-tracking pr-description pr-implementation pr-review-and-fix pr-review-authoring code-explainer lessismore lessismore-audit lessismore-debt lessismore-help lessismore-review; do
     grep -Fq "$HOME/projects/ai/skillshare/skills/$skill" "$HOME/rsync.log"
 done
 

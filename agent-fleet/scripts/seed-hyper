@@ -21,10 +21,50 @@ script_dir=$(cd "$(dirname "$0")" && pwd)
 secrets_dir=$(cd "$script_dir/../../shared/secrets" && pwd)
 read -r -a ssh_cmd <<< "${RSYNC_RSH:-ssh}"
 
+hyper_skills=(
+    babysit
+    cleanup
+    code-explainer
+    code/yeet
+    grill-me
+    grilling
+    handoff
+    lessismore
+    lessismore-audit
+    lessismore-debt
+    lessismore-help
+    lessismore-review
+    org-mode
+    pr-comments-tracking
+    pr-description
+    pr-implementation
+    pr-review-and-fix
+    pr-review-authoring
+    review-and-fix
+    rust-best-practices
+    technical-writing
+    tldr
+    use-nix
+)
+
 sync_skills() {
-    local target
+    local skills_src="$HOME/projects/ai/skillshare/skills"
+    local skill target
+    local flat_paths=()
+    local nested_skills=()
+    for skill in "${hyper_skills[@]}"; do
+        if [[ $skill == */* ]]; then
+            nested_skills+=("$skill")
+        else
+            flat_paths+=("$skills_src/$skill")
+        fi
+    done
     for target in .agents .claude .codex .gemini; do
-        rsync -a --mkpath "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix} "$target_host":"$target/skills/"
+        rsync -a --mkpath "${flat_paths[@]}" "$target_host":"$target/skills/"
+        for skill in "${nested_skills[@]}"; do
+            # Match Skillshare's flattened target naming (e.g. code/yeet -> code__yeet).
+            rsync -a --mkpath "$skills_src/$skill/" "$target_host":"$target/skills/${skill//\//__}/"
+        done
     done
 }
 
