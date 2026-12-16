@@ -36,11 +36,17 @@ Password and keyboard-interactive authentication are disabled. The Tailscale
 SSH server stays off.
 
 When both machines have joined the tailnet, =just fleet peers= configures
-their SSH aliases to use Tailscale IPv4. Pairs with a fleet machine awaiting
-login use public IPv4 until the next refresh. Access from fleet hosts to storm
-uses Tailscale IPv4 only, once both ends are enrolled. Storm keeps its public
-SSH route to the fleet for installation and recovery. Public port 22 stays open
-on the fleet.
+their SSH aliases to use Tailscale IPv4. Access from fleet hosts to storm
+uses Tailscale IPv4 only, once both ends are enrolled. Only =agent-1= keeps
+public TCP port 22 and Syncthing port 22000 open in the Hetzner and NixOS
+firewalls. Workers =agent-2=..=agent-5= use the =agent-fleet-private= Hetzner
+firewall (only UDP 41641 for direct WireGuard peer connections, zero public
+TCP ports) and accept SSH only over Tailscale. Fresh =nixos-anywhere= installs
+temporarily attach the bootstrap firewall, auto-join Tailscale on first NixOS
+boot via the encrypted enrollment key (deleting the key file immediately), and
+switch the worker to =agent-fleet-private=. Restoring =agent-2= from a warmed
+snapshot attaches =agent-fleet-private= immediately with no public TCP ports
+opened.
 
 Each machine creates its own =~/.ssh/fleet_ed25519= key. Storm collects
 the public keys and pins the SSH host keys over its verified connections.

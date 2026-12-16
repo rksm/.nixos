@@ -43,6 +43,9 @@ close_control_master() {
 
 delete_worker() {
     if [[ -n $id ]]; then
+        if [[ -e $config ]]; then
+            ssh -o BatchMode=yes -o ConnectTimeout=5 "$host" 'sudo -n tailscale logout' 2>/dev/null || true
+        fi
         hcloud server delete "$id"
     fi
     close_control_master
@@ -55,36 +58,61 @@ delete_worker() {
 }
 
 install_worker() {
-    local temp=$1 type location image ip
+    local temp=$1 type location image pub_ip pubkey candidate
     type=$(jq -er '.serverType' <<<"$spec")
     location=$(jq -er '.location' <<<"$spec")
     image=$(jq -er '.image' <<<"$spec")
-    ./scripts/tailscale-login --check
     just build "$host"
-    mkdir -p "$temp/etc/ssh"
-    # nixos-anywhere preserves the permissions of / and /etc in this tree.
-    chmod 755 "$temp" "$temp/etc" "$temp/etc/ssh"
+    mkdir -p "$temp/etc/ssh" "$temp/var/lib/tailscale"
+    # nixos-anywhere preserves directory permissions in --extra-files.
+    chmod 755 "$temp" "$temp/etc" "$temp/etc/ssh" "$temp/var" "$temp/var/lib"
+    chmod 700 "$temp/var/lib/tailscale"
+    ./scripts/tailscale-login --write-bootstrap-key "$temp/var/lib/tailscale/bootstrap-auth-key"
     ssh-keygen -q -t ed25519 -N '' -f "$temp/etc/ssh/ssh_host_ed25519_key"
+    # Attach the bootstrap firewall only for nixos-anywhere, then swap to agent-fleet-private.
     server=$(hcloud server create --name "$host" --type "$type" --location "$location" \
         --image "$image" --ssh-key agent-fleet --firewall agent-fleet \
         --label fleet=agent-fleet --label managed_by=hyper-worker -o json)
     id=$(jq -er '(.server // .).id' <<<"$server")
-    ip=$(jq -er '(.server // .).public_net.ipv4.ip' <<<"$server")
-    echo "Created $host ($id). Installing NixOS at $ip."
+    pub_ip=$(jq -er '(.server // .).public_net.ipv4.ip' <<<"$server")
+    echo "Created $host ($id). Installing NixOS at $pub_ip."
     ssh -o BatchMode=yes -o ConnectTimeout=5 -o ConnectionAttempts=40 -o ControlPath=none \
         -o IdentitiesOnly=yes -i "$identity" -o StrictHostKeyChecking=no \
-        -o UserKnownHostsFile=/dev/null "root@$ip" true
+        -o UserKnownHostsFile=/dev/null "root@$pub_ip" true
     unset SSH_PRIVATE_KEY
     nixos-anywhere --flake "..#$host" -i "$identity" --extra-files "$temp" \
         --ssh-option IdentitiesOnly=yes --ssh-option ControlPath=none \
-        --ssh-option StrictHostKeyChecking=no --ssh-option UserKnownHostsFile=/dev/null "root@$ip"
+        --ssh-option StrictHostKeyChecking=no --ssh-option UserKnownHostsFile=/dev/null "root@$pub_ip"
+
+    # Lock down public ingress immediately: apply agent-fleet-private before removing bootstrap firewall.
+    hcloud firewall apply-to-resource agent-fleet-private --type server --server "$id"
+    hcloud firewall remove-from-resource agent-fleet --type server --server "$id"
+
+    pubkey=$(cat "$temp/etc/ssh/ssh_host_ed25519_key.pub")
+    tail_ip=
+    echo "Waiting for $host to join Tailscale..."
+    for _ in $(seq 1 60); do
+        while read -r candidate; do
+            [[ -n $candidate ]] || continue
+            printf '%s %s\n' "$candidate" "$pubkey" > "$temp/probe.known_hosts"
+            if ssh -n -o BatchMode=yes -o ConnectTimeout=5 -o ControlPath=none \
+                -o IdentitiesOnly=yes -i "$identity" \
+                -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/probe.known_hosts" \
+                "robert@$candidate" true 2>/dev/null; then
+                tail_ip=$candidate
+                break 2
+            fi
+        done < <(./scripts/tailscale-ip --candidates "$host" 2>/dev/null || true)
+        sleep 2
+    done
+    [[ -n $tail_ip ]] || fail "Timed out waiting for $host to join Tailscale. Rotate the key if needed and run just fleet delete $host --discard."
 
     close_control_master
-    # Pin the installed host key before the dashboard or any credential can reach it.
-    printf '%s %s\n' "$ip" "$(cat "$temp/etc/ssh/ssh_host_ed25519_key.pub")" > "$known"
+    # Pin the installed host key on its Tailscale IPv4 before any credential or dashboard connects.
+    printf '%s %s\n' "$tail_ip" "$pubkey" > "$known"
     cat > "$config" <<CONFIG
 Host $host
-    HostName $ip
+    HostName $tail_ip
     User robert
     IdentityFile $identity
     IdentitiesOnly yes
@@ -107,17 +135,19 @@ systemd-run --user --collect --unit=$host-proxy --property=Restart=always \
     --property=RestartSec=10s ssh -NT -o BatchMode=yes -o ExitOnForwardFailure=yes \
     -o ServerAliveInterval=15 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
     -o UserKnownHostsFile=~/.ssh/$host.known_hosts -i /etc/nixos/shared/secrets/agent-fleet-ssh.key \
-    -R 127.0.0.1:8317:127.0.0.1:8317 robert@$ip
+    -R 127.0.0.1:8317:127.0.0.1:8317 robert@$tail_ip
 REMOTE
     ssh "$host" check-proxy
 }
 
+tail_ip=
 case "$*" in
     status)
         if [[ -z $id ]]; then
             echo "$host is absent."
         else
-            jq -r '"\(.name) is \(.status) at \(.public_net.ipv4.ip). Hetzner bills until deletion."' <<<"$server"
+            ts_ip=$(./scripts/tailscale-ip "$host" 2>/dev/null || echo "pending")
+            jq -r --arg ts "$ts_ip" '"\(.name) is \(.status) (Tailscale \($ts)). Hetzner bills until deletion."' <<<"$server"
         fi
         exit
         ;;
@@ -142,8 +172,10 @@ case "$*" in
     *) fail "Use just fleet for help." ;;
 esac
 
-ip=$(jq -er '(.server // .).public_net.ipv4.ip' <<<"$server")
-grep -Fxq "    HostName $ip" "$config" || fail "Missing or stale $host SSH config. Refusing to reinstall."
+if [[ -z $tail_ip ]]; then
+    tail_ip=$(./scripts/tailscale-ip "$host")
+fi
+grep -Fxq "    HostName $tail_ip" "$config" || fail "Missing or stale $host SSH config ($tail_ip). Refusing to reinstall."
 if [[ $1 == save ]]; then
     for repo in "${repos[@]}"; do
         git -C "$projects/$repo" fetch --no-tags --no-write-fetch-head "${host}:projects/$repo" \

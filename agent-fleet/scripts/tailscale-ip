@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Resolve a fleet host's Tailscale IPv4 address from local tailscaled state.
+# Modes:
+#   tailscale-ip HOST               Print unique online peer IPv4, else unique matching peer IPv4
+#   tailscale-ip --online HOST      Require a unique online peer IPv4
+#   tailscale-ip --candidates HOST  Print all matching peer IPv4s (online first), one per line
+set -euo pipefail
+
+mode=default
+case "${1:-}" in
+    --online)
+        mode=online
+        shift
+        ;;
+    --candidates)
+        mode=candidates
+        shift
+        ;;
+esac
+host=${1:?expected a fleet host}
+[[ $# == 1 && $host =~ ^agent-[0-9]+$ ]] || exit 2
+
+status=$(tailscale status --json)
+case "$mode" in
+    candidates)
+        jq -r --arg host "$host" '
+            (.Peer // {} | to_entries | map(.value) | map(select(
+                .HostName == $host
+                and ((.TailscaleIPs[0] // "") | test("^100\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$"))
+            )))
+            | sort_by(if .Online == true then 0 else 1 end)
+            | .[].TailscaleIPs[0]
+        ' <<<"$status"
+        ;;
+    online|default)
+        jq -er --arg host "$host" --arg mode "$mode" '
+            (.Peer // {} | to_entries | map(.value) | map(select(
+                .HostName == $host
+                and ((.TailscaleIPs[0] // "") | test("^100\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$"))
+            ))) as $all
+            | ($all | map(select(.Online == true))) as $online
+            | if ($online | length) == 1 then $online[0].TailscaleIPs[0]
+              elif ($online | length) > 1 then error("Multiple online Tailscale peers named \($host)")
+              elif $mode == "default" and ($all | length) == 1 then $all[0].TailscaleIPs[0]
+              else error("No Tailscale peer found for \($host)")
+              end
+        ' <<<"$status"
+        ;;
+esac

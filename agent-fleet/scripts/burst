@@ -97,13 +97,47 @@ wait_for_ssh() {
   local host=$1
   local user=$2
   local ip
-  ip=$(host_ip "$host")
+  local deadline=$((SECONDS + ssh_wait_timeout))
+
+  if [[ "$user" == "root" ]]; then
+    # Fresh debian-12 bootstrap before NixOS + Tailscale install uses public IPv4.
+    ip=$(just --justfile "$justfile" _public-ip "$host")
+    log "Waiting for bootstrap SSH login as ${user}@${ip}..."
+    while (( SECONDS < deadline )); do
+      if ssh \
+        -i "$ssh_key" \
+        -o IdentitiesOnly=yes \
+        -o ControlMaster=no \
+        -o ControlPath=none \
+        -o UserKnownHostsFile=/dev/null \
+        -o StrictHostKeyChecking=no \
+        -o ConnectTimeout=5 \
+        -o BatchMode=yes \
+        "${user}@${ip}" true >/dev/null 2>&1; then
+        return 0
+      fi
+      sleep 3
+    done
+    fail "Timed out waiting for bootstrap SSH login as ${user}@${ip} after ${ssh_wait_timeout}s."
+  fi
+
+  if [[ "$host" != "agent-1" ]]; then
+    log "Waiting for $host to appear on Tailscale..."
+    while (( SECONDS < deadline )); do
+      if ip=$("$repository_dir/scripts/tailscale-ip" --online "$host" 2>/dev/null); then
+        break
+      fi
+      sleep 3
+    done
+    [[ -n "${ip:-}" ]] || fail "Timed out waiting for $host on Tailscale after ${ssh_wait_timeout}s."
+  else
+    ip=$(host_ip "$host")
+  fi
 
   log "Waiting for SSH host key on $host ($ip)..."
   just --justfile "$justfile" _refresh-host-key "$host"
 
   log "Waiting for SSH login as ${user}@${ip}..."
-  local deadline=$((SECONDS + ssh_wait_timeout))
   while (( SECONDS < deadline )); do
     if ssh \
       -i "$ssh_key" \
@@ -659,10 +693,15 @@ cmd_on() {
     fi
 
     ./scripts/tailscale-login --check
-    log "Provisioning $worker_host with OpenTofu (agent_2_enabled=true, agent_2_image=$image)..."
+    local bootstrap_fw=false
+    if [[ "$image" == "debian-12" ]]; then
+      bootstrap_fw=true
+    fi
+    log "Provisioning $worker_host with OpenTofu (agent_2_enabled=true, agent_2_image=$image, agent_2_bootstrap=$bootstrap_fw)..."
     tofu apply -auto-approve \
       -var agent_2_enabled=true \
-      -var "agent_2_image=$image"
+      -var "agent_2_image=$image" \
+      -var "agent_2_bootstrap=$bootstrap_fw"
     just --justfile "$justfile" ssh-config
   fi
 

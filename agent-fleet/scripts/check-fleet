@@ -56,7 +56,26 @@ case "$*" in
     *) echo '{"server_ips":{"value":{"agent-1":"192.0.2.1","agent-2":"192.0.2.2"}}}' ;;
 esac
 STUB
-chmod +x "$temp/hcloud" "$temp/ssh" "$temp/tofu"
+cat > "$temp/tailscale" <<'STUB'
+#!/usr/bin/env bash
+cat <<'JSON'
+{
+  "BackendState": "Running",
+  "MagicDNSSuffix": "taileff843.ts.net",
+  "Self": {"TailscaleIPs": ["100.64.0.99"]},
+  "Peer": {
+    "k1": {"HostName": "agent-1", "Online": true, "TailscaleIPs": ["100.64.0.1"]},
+    "k2": {"HostName": "agent-2", "Online": true, "TailscaleIPs": ["100.64.0.2"]},
+    "k3": {"HostName": "agent-3", "Online": true, "TailscaleIPs": ["100.64.0.3"]},
+    "k4": {"HostName": "agent-4", "Online": true, "TailscaleIPs": ["100.64.0.4"]},
+    "k5": {"HostName": "agent-5", "Online": true, "TailscaleIPs": ["100.64.0.5"]}
+  }
+}
+JSON
+STUB
+chmod +x "$temp/hcloud" "$temp/ssh" "$temp/tofu" "$temp/tailscale"
+test "$(./scripts/tailscale-ip agent-2)" = "100.64.0.2"
+test "$(./scripts/tailscale-ip --online agent-5)" = "100.64.0.5"
 export owner=hyper-worker
 for host in agent-1 agent-2 agent-3 agent-4 agent-5; do
     if ./scripts/fleet delete "$host" --typo 2>/dev/null; then exit 1; fi
@@ -65,19 +84,21 @@ mkdir "$HOME/.ssh"
 for host in agent-3 agent-4 agent-5; do
     if ./scripts/fleet delete "$host" 2>/dev/null; then exit 1; fi
     if owner=other ./scripts/fleet delete "$host" --discard 2>/dev/null; then exit 1; fi
-    printf 'Host %s\n    HostName 192.0.2.%s\n' "$host" "${host#agent-}" > "$HOME/.ssh/agent-fleet-$host.conf"
+    printf 'Host %s\n    HostName 100.64.0.%s\n' "$host" "${host#agent-}" > "$HOME/.ssh/agent-fleet-$host.conf"
     touch "$HOME/.ssh/agent-fleet-$host.conf.known_hosts"
 done
 just --justfile ../justfile ssh-config
 just ssh-config
 test "$(grep -Fxc 'Include ~/.ssh/agent-fleet' "$HOME/.ssh/config")" = 1
-for number in 1 2 3 4 5; do
-    "$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-$number" | grep -Fx "hostname 192.0.2.$number"
+"$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-1" | grep -Fx "hostname 192.0.2.1"
+for number in 2 3 4 5; do
+    "$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-$number" | grep -Fx "hostname 100.64.0.$number"
 done
 test ! -e "$temp/changes"
 echo '[]' > "$temp/servers"
 ./scripts/fleet delete agent-4 --discard
 test "$(cat "$temp/changes")" = "server delete 48"
+grep -Fq 'tailscale logout' "$temp/tunnels"
 grep -Fxq -- '-O exit agent-4' "$temp/tunnels"
 grep -q 'stop agent-4-proxy.service' "$temp/tunnels"
 if grep -q agent-3 "$temp/tunnels"; then exit 1; fi
@@ -97,11 +118,7 @@ cat > "$temp/hostname" <<'STUB'
 #!/usr/bin/env bash
 echo storm
 STUB
-cat > "$temp/tailscale" <<'STUB'
-#!/usr/bin/env bash
-echo '{"BackendState":"Running","MagicDNSSuffix":"taileff843.ts.net","Self":{"TailscaleIPs":["100.64.0.99"]}}'
-STUB
-chmod +x "$temp/hostname" "$temp/tailscale"
+chmod +x "$temp/hostname"
 ssh-keygen -q -t ed25519 -N '' -f "$temp/storm_host_ed25519_key"
 export FLEET_CONTROLLER_HOST_KEY="$temp/storm_host_ed25519_key.pub"
 storm_hostkey=$(cut -d' ' -f2 "$FLEET_CONTROLLER_HOST_KEY")
@@ -153,7 +170,7 @@ grep -q '^from="100.64.0.1" .* agent-fleet-peer:agent-1$' "$storm_auth"
 echo '[]' > "$temp/servers"
 ./scripts/fleet peers
 test "$(cat "$storm_auth")" = storm-unrelated
-rm -f "$temp/hostname" "$temp/tailscale"
+rm -f "$temp/hostname"
 unset FLEET_CONTROLLER_HOST_KEY
 
 # Check Hyper skill seeding (.claude, .codex, .gemini) and fleet deploy/switch with and without Hyper workers.
@@ -183,32 +200,32 @@ cat > "$temp/servers" <<'SERVERS'
   {"name":"agent-5","status":"running","labels":{"managed_by":"hyper-worker"},"public_net":{"ipv4":{"ip":"192.0.2.5"}}}
 ]
 SERVERS
-printf 'Host agent-5\n    HostName 192.0.2.5\n' > "$HOME/.ssh/agent-fleet-agent-5.conf"
+printf 'Host agent-5\n    HostName 100.64.0.5\n' > "$HOME/.ssh/agent-fleet-agent-5.conf"
 touch "$HOME/.ssh/agent-fleet-agent-5.conf.known_hosts"
 
-# Switching without HOST includes both OpenTofu hosts and running Hyper workers.
+# Switching without HOST includes both OpenTofu hosts (agent-1 public, agent-2 Tailscale) and running Hyper workers (Tailscale).
 : > "$HOME/switch.log"
 just switch
 grep -Fq -- '--flake ..#agent-1 --target-host robert@192.0.2.1' "$HOME/switch.log"
-grep -Fq -- '--flake ..#agent-2 --target-host robert@192.0.2.2' "$HOME/switch.log"
-grep -Fq -- "--flake ..#agent-5 --target-host robert@192.0.2.5" "$HOME/switch.log"
+grep -Fq -- '--flake ..#agent-2 --target-host robert@100.64.0.2' "$HOME/switch.log"
+grep -Fq -- "--flake ..#agent-5 --target-host robert@100.64.0.5" "$HOME/switch.log"
 grep -Fq -- "UserKnownHostsFile=$HOME/.ssh/agent-fleet-agent-5.conf.known_hosts -o StrictHostKeyChecking=yes" "$HOME/switch.log"
 
-# Deploying a single Hyper worker syncs secrets, switches NixOS, and refreshes skills and Pi config.
+# Deploying a single Hyper worker syncs secrets, switches NixOS over Tailscale, and refreshes skills and Pi config.
 : > "$HOME/rsync.log"
 : > "$HOME/switch.log"
 ./scripts/fleet deploy agent-5
-grep -Fq 'hyper-video-cachix-netrc.key robert@192.0.2.5:/etc/nixos/shared/secrets/' "$HOME/rsync.log"
+grep -Fq 'hyper-video-cachix-netrc.key robert@100.64.0.5:/etc/nixos/shared/secrets/' "$HOME/rsync.log"
 grep -Fq 'openrouter.key' "$HOME/rsync.log"
 grep -Fq 'brave-search.key' "$HOME/rsync.log"
-grep -Fq -- '--flake ..#agent-5 --target-host robert@192.0.2.5' "$HOME/switch.log"
+grep -Fq -- '--flake ..#agent-5 --target-host robert@100.64.0.5' "$HOME/switch.log"
 for target in .agents .claude .codex .gemini; do
-    grep -Fq "robert@192.0.2.5:$target/skills/" "$HOME/rsync.log"
+    grep -Fq "robert@100.64.0.5:$target/skills/" "$HOME/rsync.log"
 done
 
 # Deploying an absent Hyper worker or one with a stale SSH config must fail.
 if ./scripts/fleet deploy agent-3 2>/dev/null; then exit 1; fi
-printf 'Host agent-5\n    HostName 192.0.2.99\n' > "$HOME/.ssh/agent-fleet-agent-5.conf"
+printf 'Host agent-5\n    HostName 100.64.0.99\n' > "$HOME/.ssh/agent-fleet-agent-5.conf"
 if just switch agent-5 2>/dev/null; then exit 1; fi
 
 # Switching without HOST still succeeds when no Hyper workers are running.
@@ -216,9 +233,9 @@ echo '[]' > "$temp/servers"
 : > "$HOME/switch.log"
 just switch
 grep -Fq -- '--flake ..#agent-1 --target-host robert@192.0.2.1' "$HOME/switch.log"
-grep -Fq -- '--flake ..#agent-2 --target-host robert@192.0.2.2' "$HOME/switch.log"
+grep -Fq -- '--flake ..#agent-2 --target-host robert@100.64.0.2' "$HOME/switch.log"
 if grep -Fq 'agent-5' "$HOME/switch.log"; then exit 1; fi
-rm -f "$temp/rsync" "$temp/nixos-rebuild"
+rm -f "$temp/rsync" "$temp/nixos-rebuild" "$temp/tailscale"
 
 # Isolate enrollment from both the real key and the network.
 mkdir -p "$temp/agent-fleet/scripts" "$temp/shared/secrets"
@@ -243,10 +260,15 @@ STUB
 chmod +x "$temp/git-crypt" "$temp/ssh"
 echo tskey-auth-fixture > "$temp/key"
 ./scripts/fleet tailscale-key "$temp/key" 2000-01-01
+if ./scripts/tailscale-login --write-bootstrap-key "$temp/boot.key" 2>/dev/null; then exit 1; fi
+test ! -e "$temp/boot.key"
 expired=$(./scripts/tailscale-login agent-5 2>&1)
 [[ $expired == *"EXPIRED on 2000-01-01"*browser* ]]
 if grep -q auth-key "$temp/login"; then exit 1; fi
 ./scripts/fleet tailscale-key "$temp/key" 2099-01-01
+./scripts/tailscale-login --write-bootstrap-key "$temp/boot.key" 2>/dev/null
+cmp "$temp/key" "$temp/boot.key"
+test "$(stat -c %a "$temp/boot.key")" = 600
 accepted=$(./scripts/tailscale-login agent-5 2>&1)
 [[ $accepted == *2099-01-01* && $accepted != *browser* ]]
 rejected=$(reject=1 ./scripts/tailscale-login agent-5 2>&1)

@@ -27,6 +27,23 @@ case "$#:${1:-}" in
         echo "Stored the encrypted fleet enrollment key. Expiry date: $expiry"
         exit ;;
     1:--check) ;;
+    2:--write-bootstrap-key)
+        dest=$2
+        expiry=$(git-crypt smudge < "$secret" | jq -er .expiry)
+        today=$(date +%F)
+        if [[ $expiry < $today ]]; then
+            echo "ERROR: Tailscale enrollment key EXPIRED on $expiry. $renew" >&2
+            exit 1
+        elif [[ $expiry == "$today" ]]; then
+            echo "WARNING: Tailscale enrollment key expires today ($expiry) and may already be expired. $renew" >&2
+        else
+            echo "Tailscale enrollment key expires on $expiry." >&2
+        fi
+        umask 077
+        mkdir -p "$(dirname "$dest")"
+        git-crypt smudge < "$secret" | jq -er .key > "$dest"
+        chmod 600 "$dest"
+        exit 0 ;;
     1:agent-[1-5]|2:agent-[1-5])
         host=$1
         case "$host" in

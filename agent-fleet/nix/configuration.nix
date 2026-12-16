@@ -45,9 +45,11 @@ in
 
   networking.firewall = {
     enable = true;
-    allowedTCPPorts = [ 22 ];
+    # Only agent-1 keeps public SSH open; agent-2..agent-5 accept SSH over Tailscale only.
+    allowedTCPPorts = lib.optional isAgent1 22;
     allowedUDPPorts = [ config.services.tailscale.port ];
     trustedInterfaces = lib.optional (!isHyper) "tailscale0";
+    interfaces.tailscale0.allowedTCPPorts = lib.optional isHyper 22;
   };
 
   services.resolved.enable = true;
@@ -94,6 +96,35 @@ in
   };
 
   systemd.services = lib.mkMerge [
+    {
+      # Join Tailscale automatically on first boot after a fresh nixos-anywhere install
+      # using a one-time bootstrap key placed via --extra-files, then delete the key.
+      tailscale-bootstrap-join = {
+        description = "Join Tailscale automatically on first boot using a one-time bootstrap key";
+        after = [
+          "network-online.target"
+          "tailscaled.service"
+        ];
+        requires = [ "tailscaled.service" ];
+        wants = [ "network-online.target" ];
+        wantedBy = [ "multi-user.target" ];
+        unitConfig.ConditionPathExists = "/var/lib/tailscale/bootstrap-auth-key";
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = ''
+          key_file=/var/lib/tailscale/bootstrap-auth-key
+          trap 'rm -f "$key_file"' EXIT
+          ${pkgs.tailscale}/bin/tailscale wait --timeout=60s
+          state="$(${pkgs.tailscale}/bin/tailscale status --json | ${pkgs.jq}/bin/jq -r '.BackendState // ""')"
+          if [ "$state" != "Running" ]; then
+            ${pkgs.tailscale}/bin/tailscale up --timeout=60s --auth-key="file:$key_file"
+          fi
+        '';
+      };
+    }
+
     (lib.mkIf isAgent1 {
       tailscale-serve-cli-proxy-api =
         lib.mkIf config.home-manager.users.robert.services.cli-proxy-api.enableLocal
@@ -184,6 +215,8 @@ in
 
   services.openssh = {
     enable = true;
+    # Only agent-1 exposes SSH on the public firewall; agent-2..agent-5 use tailscale0.
+    openFirewall = isAgent1;
     settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;

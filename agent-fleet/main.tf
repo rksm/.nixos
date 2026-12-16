@@ -23,6 +23,12 @@ variable "agent_2_image" {
   description = "Image name or Hetzner snapshot ID used when creating agent-2"
 }
 
+variable "agent_2_bootstrap" {
+  type        = bool
+  default     = false
+  description = "Temporarily attach the public SSH firewall to agent-2 during fresh nixos-anywhere installs"
+}
+
 locals {
   fleet = jsondecode(file("${path.module}/nix/fleet.json"))
   labels = {
@@ -88,6 +94,23 @@ resource "hcloud_firewall" "fleet" {
   }
 }
 
+# Tailscale-only ingress for agent-2..agent-5: no public TCP ports open.
+# UDP 41641 allows direct encrypted WireGuard peer connections instead of DERP relay.
+resource "hcloud_firewall" "fleet_private" {
+  name   = "agent-fleet-private"
+  labels = local.labels
+
+  rule {
+    direction = "in"
+    protocol  = "udp"
+    port      = "41641"
+    source_ips = [
+      "0.0.0.0/0",
+      "::/0",
+    ]
+  }
+}
+
 resource "hcloud_server" "fleet" {
   for_each = {
     for name, host in local.fleet : name => host
@@ -100,8 +123,12 @@ resource "hcloud_server" "fleet" {
   location    = each.value.location
   labels      = local.labels
 
-  ssh_keys     = [hcloud_ssh_key.fleet.id]
-  firewall_ids = [hcloud_firewall.fleet.id]
+  ssh_keys = [hcloud_ssh_key.fleet.id]
+  firewall_ids = [
+    each.key == "agent-1" || (each.key == "agent-2" && var.agent_2_bootstrap)
+    ? hcloud_firewall.fleet.id
+    : hcloud_firewall.fleet_private.id
+  ]
 }
 
 resource "hcloud_volume" "agent_1_home" {

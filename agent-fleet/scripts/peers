@@ -67,7 +67,9 @@ if [[ -z $servers ]]; then
 fi
 while read -r host ip; do
     [[ $host =~ ^agent-[0-9]+$ && $ip =~ ^[0-9.]+$ ]]
-    if ! ssh -G -T "$host" | grep -Fx "hostname $ip" >/dev/null; then
+    ssh_host=$(ssh -G -T "$host" </dev/null | awk '$1 == "hostname" {print $2; exit}')
+    expected_tail=$(./scripts/tailscale-ip "$host" 2>/dev/null || true)
+    if [[ -z $ssh_host || ( $ssh_host != "$ip" && ( -z $expected_tail || $ssh_host != "$expected_tail" ) ) ]]; then
         echo "Missing or stale SSH address for $host. Check just ssh-config." >&2
         exit 1
     fi
@@ -93,6 +95,10 @@ REMOTE
         exit 1
     fi
     [[ ${fields[3]} == - || ${fields[3]} =~ ^100\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
+    if [[ $ssh_host == 100.* && ${fields[3]} != "$ssh_host" ]]; then
+        echo "Tailscale address mismatch for $host ($ssh_host vs ${fields[3]})" >&2
+        exit 1
+    fi
     tail_ips[$host]=${fields[3]}
     hosts+=("$host")
     peers+=("$host $ip ${fields[3]} ${fields[1]} ${fields[2]}")
