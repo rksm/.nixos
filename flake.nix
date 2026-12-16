@@ -260,6 +260,7 @@
         };
         agent-fleet = agentFleetPackages.mkShell {
           packages = with agentFleetPackages; [
+            git-crypt
             hcloud
             jq
             just

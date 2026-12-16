@@ -658,6 +658,7 @@ cmd_on() {
       log "Using requested image: $image"
     fi
 
+    ./scripts/tailscale-login --check
     log "Provisioning $worker_host with OpenTofu (agent_2_enabled=true, agent_2_image=$image)..."
     tofu apply -auto-approve \
       -var agent_2_enabled=true \

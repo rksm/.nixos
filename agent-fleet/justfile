@@ -110,8 +110,12 @@ tf-plan *args:
 tf-apply *args: && ssh-config
     tofu apply {{ args }}
 
+[private]
+_check-tailscale-key:
+    @./scripts/tailscale-login --check
+
 # Create cloud resources, then install NixOS on the selected hosts.
-create host="": tf-apply
+create host="": _check-tailscale-key tf-apply
     just _for-hosts _install "$@"
 
 # Destroy cloud resources after confirmation.
@@ -197,7 +201,7 @@ _ssh-config:
     fi
 
 # Install NixOS on the selected new cloud servers.
-install host="":
+install host="": _check-tailscale-key
     just _for-hosts _install "$@"
 
 [private]
@@ -424,7 +428,7 @@ _sync-ai-resources host:
     skillshare sync --all
     REMOTE
 
-# Join the selected new hosts to the tailnet (unattended via tailscale-auth.key, or pass --interactive).
+# Enroll review hosts with the fleet key, or pass --interactive for browser login.
 tailscale-login host="" *args:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -437,47 +441,8 @@ tailscale-login host="" *args:
 
 [private]
 _tailscale-login host *args:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    host=$1
-    shift
-
-    interactive=false
-    for arg in "$@"; do
-        case "$arg" in
-            --interactive)
-                interactive=true
-                ;;
-            *)
-                echo "Unknown option for tailscale-login: $arg" >&2
-                exit 1
-                ;;
-        esac
-    done
-
-    auth_key_file="/etc/nixos/shared/secrets/tailscale-auth.key"
-    auth_key=""
-    if [[ "$interactive" == "false" && -s "$auth_key_file" ]]; then
-        auth_key=$(tr -d '\r\n' < "$auth_key_file")
-    fi
-
-    if [[ -n "$auth_key" ]]; then
-        if ! {
-            printf 'auth_key=%q\n' "$auth_key"
-            cat <<'REMOTE'
-    set -euo pipefail
-    sudo tailscale up --authkey="$auth_key"
-    unset auth_key
-    REMOTE
-        } | just _ssh "$host" bash; then
-            echo "Tailscale auth key failed on $host; falling back to interactive login..." >&2
-            just _ssh "$host" sudo tailscale up
-        fi
-        unset auth_key
-    else
-        just _ssh "$host" sudo tailscale up
-    fi
-    just _ssh "$host" sudo systemctl restart tailscale-serve-syncthing.service
+    @./scripts/tailscale-login "$@"
+    @just _ssh "$1" sudo systemctl restart tailscale-serve-syncthing.service
 
 # Show the Tailscale connection state for the selected hosts.
 tailscale-status host="":

@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Keep the encrypted file opaque even in an unlocked checkout. Nix can copy
+# tracked files into its world-readable store when it evaluates the flake.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+secret=../shared/secrets/agent-fleet-tailscale.enc
+renew='Rotate with just fleet tailscale-key /absolute/path/to/key YYYY-MM-DD'
+
+case "$#:${1:-}" in
+    3:--store)
+        file=$2
+        expiry=$3
+        [[ $file == /* && -s $file ]] || { echo "Expected an absolute path to the auth key." >&2; exit 2; }
+        if [[ ! $expiry =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ || $(date -d "$expiry" +%F) != "$expiry" ]]; then
+            echo "Expected an expiry date in YYYY-MM-DD format." >&2
+            exit 2
+        fi
+        umask 077
+        tmp=$(mktemp "$secret.XXXXXXXX")
+        trap 'rm -f "$tmp"' EXIT
+        jq -Rse --arg expiry "$expiry" '
+            sub("[\r\n]+$"; "") |
+            if test("^tskey-auth-[A-Za-z0-9_-]+$") then {key: ., expiry: $expiry}
+            else error("Expected one Tailscale auth key") end' < "$file" | git-crypt clean > "$tmp"
+        mv "$tmp" "$secret"
+        trap - EXIT
+        echo "Stored the encrypted fleet enrollment key. Expiry date: $expiry"
+        exit ;;
+    1:--check) ;;
+    1:agent-[1-5]|2:agent-[1-5])
+        host=$1
+        case "$host" in
+            agent-[12]) remote=(just _ssh "$host") ;;
+            *) remote=(ssh -T -o StrictHostKeyChecking=yes "$host") ;;
+        esac
+        if [[ ${2:-} == --interactive ]]; then
+            exec "${remote[@]}" sudo tailscale up
+        fi
+        [[ $# == 1 ]] || { echo "Expected --interactive." >&2; exit 2; }
+        state=$("${remote[@]}" tailscale status --json | jq -er .BackendState)
+        case "$state" in
+            Running) exit 0 ;;
+            NeedsLogin) ;;
+            *) exec "${remote[@]}" sudo tailscale up --timeout=5m ;;
+        esac ;;
+    *) echo "Expected HOST [--interactive], --check or --store FILE DATE." >&2; exit 2 ;;
+esac
+
+expiry=$(git-crypt smudge < "$secret" | jq -er .expiry)
+today=$(date +%F)
+if [[ $expiry < $today ]]; then
+    echo "WARNING: Tailscale enrollment key EXPIRED on $expiry. Browser login required. $renew" >&2
+elif [[ $expiry == "$today" ]]; then
+    echo "WARNING: Tailscale enrollment key expires today ($expiry) and may already be expired. $renew" >&2
+else
+    echo "Tailscale enrollment key expires on $expiry." >&2
+fi
+[[ $1 != --check ]] || exit 0
+
+if [[ ! $expiry < $today ]]; then
+    # Keep secrets out of process arguments, logs and remote files.
+    if error=$(git-crypt smudge < "$secret" | jq -er .key |
+        "${remote[@]}" sudo tailscale up --timeout=30s --auth-key=file:/dev/stdin 2>&1); then
+        exit 0
+    fi
+    case "${error,,}" in
+        *expired*) echo "Tailscale reports an EXPIRED enrollment key on $host. $renew" >&2 ;;
+        *invalid\ key*|*invalid\ auth*|*key*not\ exist*)
+            echo "Tailscale rejected the enrollment key on $host. It may have expired, been revoked or already been used. $renew" >&2 ;;
+        *) echo "Automatic Tailscale login failed on $host. Check SSH and tailscaled." >&2 ;;
+    esac
+fi
+echo "Falling back to browser login for $host (five minutes)." >&2
+exec "${remote[@]}" sudo tailscale up --timeout=5m

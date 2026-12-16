@@ -112,3 +112,36 @@ sed -i 's/"agent-5","status":"running"/"agent-5","status":"off"/' "$temp/servers
 ./scripts/fleet peers
 test "$(cat "$auth")" = unrelated
 test ! -s "$temp/agent-1/.ssh/fleet-peers"
+
+# Isolate enrollment from both the real key and the network.
+mkdir -p "$temp/agent-fleet/scripts" "$temp/shared/secrets"
+cp scripts/{tailscale-login,fleet} "$temp/agent-fleet/scripts/"
+cd "$temp/agent-fleet"
+cat > "$temp/git-crypt" <<'STUB'
+#!/usr/bin/env bash
+cat
+STUB
+cat > "$temp/ssh" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >> "$HOME/login"
+case "$*" in
+    *"status --json") echo '{"BackendState":"NeedsLogin"}' ;;
+    *"--auth-key=file:/dev/stdin")
+        cmp "$HOME/key" - || exit 2
+        if [[ -n ${reject:-} ]]; then echo "invalid key" >&2; exit 1; fi ;;
+    *"up --timeout=5m") echo "browser" ;;
+    *) exit 2 ;;
+esac
+STUB
+chmod +x "$temp/git-crypt" "$temp/ssh"
+echo tskey-auth-fixture > "$temp/key"
+./scripts/fleet tailscale-key "$temp/key" 2000-01-01
+expired=$(./scripts/tailscale-login agent-5 2>&1)
+[[ $expired == *"EXPIRED on 2000-01-01"*browser* ]]
+if grep -q auth-key "$temp/login"; then exit 1; fi
+./scripts/fleet tailscale-key "$temp/key" 2099-01-01
+accepted=$(./scripts/tailscale-login agent-5 2>&1)
+[[ $accepted == *2099-01-01* && $accepted != *browser* ]]
+rejected=$(reject=1 ./scripts/tailscale-login agent-5 2>&1)
+[[ $rejected == *"may have expired"*browser* ]]
+if grep -q tskey-auth "$temp/login"; then exit 1; fi

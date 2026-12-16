@@ -51,6 +51,29 @@ To repeat this after a manual install or a connection failure, run
 =just ssh-config= and then =just fleet peers= from storm. This preserves
 unrelated entries in =~/.ssh/authorized_keys=.
 
+* Tailscale enrollment
+
+Run =just fleet tailscale-key= on storm to see the recorded expiry date.
+New machines use the fleet enrollment key automatically. Setup prints the
+date before provisioning and warns on the expiry date. If the date has
+passed or Tailscale rejects the key, follow the browser link to join the
+same tailnet as storm. The server remains billable during the five-minute
+login window. Run =just fleet start agent-3= again to retry on agent-3.
+
+To rotate the key, save a new reusable auth key in a private file and use
+the expiry date from the [[https://login.tailscale.com/admin/settings/keys][Tailscale admin console]]. For example, for a key
+that expires on March 16, 2027, run the following from =/etc/nixos=.
+
+#+BEGIN_SRC sh
+just fleet tailscale-key "$XDG_RUNTIME_DIR/tailscale.key" 2027-03-16
+#+END_SRC
+
+Commit =shared/secrets/agent-fleet-tailscale.enc= after rotation. The file
+contains the key and its date, encrypted together with git-crypt. It stays
+encrypted in the checkout. Storm passes the key to =tailscale up= over SSH
+on standard input. Enrollment key expiry leaves connected machines alone.
+Their node keys have separate expiry dates.
+
 * Hyper development on agent-3, agent-4 and agent-5
 
 All three workers have the same setup. Each has its own checkouts, SSH host key,
@@ -66,12 +89,8 @@ just fleet start agent-3
 just fleet ssh agent-3
 #+END_SRC
 
-Open the Tailscale login link printed during startup and connect the new
-worker to the same tailnet as storm. Startup waits up to five minutes.
-If the link expires, run =just fleet start agent-3= again. The server
-remains billable while it waits. A reboot or power cycle preserves the
-Tailscale identity on disk. A recreated worker needs a new login, as does
-a machine whose Tailscale node key has expired.
+A reboot or power cycle preserves the Tailscale identity on disk.
+Recreating a worker triggers [[*Tailscale enrollment][Tailscale enrollment]] again.
 
 =just fleet start agent-3= builds NixOS locally before renting a =ccx53= in Nuremberg
 with 32 dedicated vCPUs, 128 GB RAM and a 600 GB local disk. The Linux
@@ -181,7 +200,8 @@ hash. The recipe writes all three files as =root:root= with mode =0600=. It then
 activates the configuration and refreshes the agent hooks. It also publishes
 the Skillshare skills.
 
-NixOS keeps Tailscale running. Browser authorization during =just install= joins a new server to the tailnet once. Later deployments preserve that identity.
+NixOS keeps Tailscale running. The =just install= recipe enrolls a new
+server once. Later deployments preserve that identity.
 
 Update flake inputs before a deploy when you want new package versions:
 
@@ -371,7 +391,7 @@ Commands that take =HOST= accept one hostname or a comma-separated list. Omit
 | =just sync-status HOST=        | Show Syncthing folder progress               |
 | =just syncthing-ui HOST=       | Print the tailnet-only Syncthing UI address  |
 | =just serve-cliproxyapi HOST=  | Open the CLI Proxy API control panel         |
-| =just tailscale-login HOST=    | Authorize a new host in the browser          |
+| =just tailscale-login HOST=    | Enroll a review host in Tailscale            |
 | =just tailscale-status HOST=   | Show the Tailscale connection state          |
 | =just build HOST=              | Build the host configuration locally         |
 | =just update-inputs=           | Update the flake lock file                   |

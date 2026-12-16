@@ -48,6 +48,7 @@ install_worker() {
     type=$(jq -er '.serverType' <<<"$spec")
     location=$(jq -er '.location' <<<"$spec")
     image=$(jq -er '.image' <<<"$spec")
+    ./scripts/tailscale-login --check
     just build "$host"
     mkdir -p "$temp/etc/ssh"
     # nixos-anywhere preserves the permissions of / and /etc in this tree.
@@ -151,7 +152,7 @@ fi
 trap - ERR
 # New disks need their own Tailscale identity. Keep storm's management
 # connection usable even when the browser login has to finish later.
-if ! ssh "$host" 'sudo tailscale up --timeout=5m'; then
+if ! ./scripts/tailscale-login "$host"; then
     echo "Tailscale login pending. Retry just fleet start $host to finish." >&2
     exit 1
 fi

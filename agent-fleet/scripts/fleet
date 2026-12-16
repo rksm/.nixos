@@ -9,6 +9,9 @@ Run just fleet COMMAND [HOST] from /etc/nixos.
   status                  List servers, volumes and paid snapshots
   ssh HOST [COMMAND...]   Connect as robert
   peers                   Refresh SSH access between running machines
+  tailscale-key           Show the enrollment key expiry
+  tailscale-key FILE YYYY-MM-DD
+                          Encrypt a new key from an absolute path and record its expiry
 
 Hyper development (HOST is agent-3, agent-4 or agent-5)
   start HOST              Create and seed the worker, or reconnect it
@@ -35,6 +38,8 @@ fi
 
 case "$#:${1:-}:${2:-}" in
     0::|1:help:|1:--help:|1:-h:) usage ;;
+    1:tailscale-key:) exec ./scripts/tailscale-login --check ;;
+    3:tailscale-key:*) exec ./scripts/tailscale-login --store "$2" "$3" ;;
     1:peers:) exec ./scripts/peers ;;
     1:status:)
         hcloud server list
