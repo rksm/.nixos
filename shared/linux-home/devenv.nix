@@ -116,4 +116,8 @@
     config.lib.file.mkOutOfStoreSymlink /etc/nixos/shared/secrets/mkcert/rootCA-key.pem;
   home.file.".local/share/mkcert/rootCA.pem".source =
     config.lib.file.mkOutOfStoreSymlink /etc/nixos/shared/secrets/mkcert/rootCA.pem;
+
+  # The ai-talk AssemblyAI key lookup reads ~/.config/ai-talk/env.
+  home.file.".config/ai-talk/env".source =
+    config.lib.file.mkOutOfStoreSymlink /etc/nixos/shared/secrets/ai-talk.env;
 }
