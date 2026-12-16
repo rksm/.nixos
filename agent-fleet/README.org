@@ -51,6 +51,18 @@ To repeat this after a manual install or a connection failure, run
 =just ssh-config= and then =just fleet peers= from storm. This preserves
 unrelated entries in =~/.ssh/authorized_keys=.
 
+Home Manager generates =~/.config/all-my-agents/config.yaml= on every fleet
+host from =nix/fleet.json=, listing the other fleet hosts under =machines:=
+(plus =routines:= on =agent-1=). This lets =ama agent ... --machine HOST= and
+=ama wait ... --machine HOST= reach running peers over =~/.ssh/fleet-peers=.
+Fleet hosts have no SSH access to storm or the laptops, so the config omits
+those non-fleet machines.
+
+Per-worker SSH files (=~/.ssh/agent-fleet-agent-*.conf=) inherit the normal
+SSH multiplexing settings on storm. Deleting or recreating a Hyper worker exits
+any persisted control master (=ssh -O exit=) before removing its config so
+sockets never go stale.
+
 * Tailscale enrollment
 
 Run =just fleet tailscale-key= on storm to see the recorded expiry date.
@@ -111,9 +123,11 @@ see [[file:~/projects/ai/all-my-agents/docs/deploying.md][~/projects/ai/all-my-a
   shells pin the compilers. The bootstrap fetches Cargo dependencies for
   offline builds. It leaves local edits, external traces, recordings, build
   output and project =.env= files on storm.
-- The worker gets the current GitHub CLI token and Hyper Cachix netrc over
-  SSH. Anyone with access to the worker can use that token, including for
-  pushes. There is no Syncthing or review bot on this host.
+- The worker gets the current GitHub CLI token, Hyper Cachix netrc, and the
+  shared Hyper skills (=org-mode=, =technical-writing=, =rust-best-practices=,
+  =use-nix=) for =.claude=, =.codex=, and =.gemini= over SSH. Anyone with
+  access to the worker can use that token, including for pushes. There is no
+  Syncthing or review bot on this host.
 - Agent-1 forwards CLIProxyAPI over SSH to each worker’s loopback port 8317.
   Run =just fleet start agent-3= again after an agent-1 reboot to
   restore the tunnel. This leaves existing checkouts in place.
@@ -199,11 +213,17 @@ just check
 just deploy agent-1
 #+END_SRC
 
-=just deploy= copies the flake, the Hyper Video Cachix netrc, and the R2
-credentials to =/etc/nixos= on the server. It also copies the Syncthing password
-hash. The recipe writes all three files as =root:root= with mode =0600=. It then
-activates the configuration and refreshes the agent hooks. It also publishes
-the Skillshare skills.
+Without =HOST=, =just deploy= (or =just agent-fleet-deploy= and =just fleet
+deploy= from =/etc/nixos=) updates both provisioned OpenTofu hosts and running
+Hyper workers. On review hosts (=agent-1=, =agent-2=), it copies the flake and
+runtime secrets (Hyper Video Cachix netrc, R2 credentials, and Syncthing
+password hash) to =/etc/nixos= with mode =0600=. It then activates the
+configuration, refreshes the agent hooks, and publishes the Skillshare skills.
+On running Hyper workers (=agent-3=..=agent-5=), it syncs the Hyper Video
+Cachix netrc, switches NixOS with the pinned host key of each worker, and
+refreshes the four seeded skills across =.claude=, =.codex=, and =.gemini=.
+When no Hyper workers exist, =just deploy= updates only the provisioned
+OpenTofu hosts.
 
 NixOS keeps Tailscale running. The =just install= recipe enrolls a new
 server once. Later deployments preserve that identity.
@@ -379,28 +399,31 @@ use =just tf-destroy= to tear down =agent-2=; =burst-delete= runs =tofu apply -v
 * Common commands
 
 Commands that take =HOST= accept one hostname or a comma-separated list. Omit
-=HOST= to target provisioned OpenTofu hosts. Local builds include all three Hyper workers.
+=HOST= to target provisioned OpenTofu hosts. Both =just deploy= and =just
+switch= also include running Hyper workers, and =just build= includes every
+host in =nix/fleet.json=.
 
-| Command                        | Purpose                                      |
-|--------------------------------+----------------------------------------------|
-| =just tf-plan=                 | Show cloud changes                           |
-| =just tf-apply=                | Apply cloud changes                          |
-| =just ssh-config=              | Update =~/.ssh/agent-fleet=                  |
-| =just install HOST=            | Replace the base image with NixOS            |
-| =just deploy HOST=             | Copy and activate the Nix flake              |
-| =just ensure-agent-hooks HOST= | Install the Herdr hooks and RTK Claude hook  |
-| =just sync-ai-resources HOST=  | Refresh Skillshare                           |
-| =just ssh HOST=                | Open a user shell                            |
-| =just sync-auth HOST=          | Copy Codex and Claude OAuth files            |
-| =just syncthing-id HOST=       | Print the Syncthing device ID for a host     |
-| =just sync-status HOST=        | Show Syncthing folder progress               |
-| =just syncthing-ui HOST=       | Print the tailnet-only Syncthing UI address  |
-| =just serve-cliproxyapi HOST=  | Open the CLI Proxy API control panel         |
-| =just tailscale-login HOST=    | Enroll a review host in Tailscale            |
-| =just tailscale-status HOST=   | Show the Tailscale connection state          |
-| =just build HOST=              | Build the host configuration locally         |
-| =just update-inputs=           | Update the flake lock file                   |
-| =just tf-destroy=              | Destroy the Hetzner resources after approval |
+| Command                        | Purpose                                                |
+|--------------------------------+--------------------------------------------------------|
+| =just tf-plan=                 | Show cloud changes                                     |
+| =just tf-apply=                | Apply cloud changes                                    |
+| =just ssh-config=              | Update =~/.ssh/agent-fleet=                            |
+| =just install HOST=            | Replace the base image with NixOS                      |
+| =just deploy HOST=             | Deploy NixOS to review hosts and running Hyper workers |
+| =just switch HOST=             | Switch NixOS on review hosts and running Hyper workers |
+| =just ensure-agent-hooks HOST= | Install the Herdr hooks and RTK Claude hook            |
+| =just sync-ai-resources HOST=  | Refresh Skillshare                                     |
+| =just ssh HOST=                | Open a user shell                                      |
+| =just sync-auth HOST=          | Copy Codex and Claude OAuth files                      |
+| =just syncthing-id HOST=       | Print the Syncthing device ID for a host               |
+| =just sync-status HOST=        | Show Syncthing folder progress                         |
+| =just syncthing-ui HOST=       | Print the tailnet-only Syncthing UI address            |
+| =just serve-cliproxyapi HOST=  | Open the CLI Proxy API control panel                   |
+| =just tailscale-login HOST=    | Enroll a review host in Tailscale                      |
+| =just tailscale-status HOST=   | Show the Tailscale connection state                    |
+| =just build HOST=              | Build the host configuration locally                   |
+| =just update-inputs=           | Update the flake lock file                             |
+| =just tf-destroy=              | Destroy the Hetzner resources after approval           |
 
 * Installed agent tools
 

@@ -34,7 +34,7 @@ fleet *args:
 ssh-config:
     @just ssh-config
 
-# Deploy to the OpenTofu fleet. Omit HOST for all provisioned review hosts.
+# Deploy to running fleet hosts (OpenTofu + Hyper). Omit HOST for all running hosts.
 [working-directory: './agent-fleet']
 agent-fleet-deploy host="":
     nix develop ..#agent-fleet -c just deploy {{ host }}

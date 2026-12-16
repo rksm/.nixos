@@ -31,10 +31,19 @@ server=$(hcloud server list -o json | jq -ce --arg host "$host" '
     then .[0] else error("Unmanaged \($host)") end')
 id=$(jq -r '.id // empty' <<<"$server")
 
+close_control_master() {
+    # Exit any persisted SSH control master while $config still maps $host to its
+    # old IP, so normal SSH multiplexing stays enabled without stale sockets.
+    if [[ -e $config ]]; then
+        ssh -O exit "$host" 2>/dev/null || true
+    fi
+}
+
 delete_worker() {
     if [[ -n $id ]]; then
         hcloud server delete "$id"
     fi
+    close_control_master
     rm -f "$config" "$known"
     # shellcheck disable=SC2029 # The worker name is validated locally.
     ssh -o ConnectTimeout=10 agent-1 "
@@ -68,6 +77,7 @@ install_worker() {
         --ssh-option IdentitiesOnly=yes --ssh-option ControlPath=none \
         --ssh-option StrictHostKeyChecking=no --ssh-option UserKnownHostsFile=/dev/null "root@$ip"
 
+    close_control_master
     # Pin the installed host key before the dashboard or any credential can reach it.
     printf '%s %s\n' "$ip" "$(cat "$temp/etc/ssh/ssh_host_ed25519_key.pub")" > "$known"
     cat > "$config" <<CONFIG
@@ -78,7 +88,6 @@ Host $host
     IdentitiesOnly yes
     StrictHostKeyChecking yes
     UserKnownHostsFile $known
-    ControlPath none
 CONFIG
 }
 

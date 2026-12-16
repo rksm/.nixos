@@ -6,6 +6,31 @@
   pkgs,
   ...
 }:
+let
+  fleet = builtins.fromJSON (builtins.readFile ./fleet.json);
+  peerMachines = builtins.filter (name: name != machine) (builtins.attrNames fleet);
+  machinesYaml =
+    if peerMachines == [ ] then
+      "machines: []\n"
+    else
+      "machines:\n"
+      + lib.concatMapStrings (
+        peer:
+        let
+          q = builtins.toJSON peer;
+        in
+        "  - label: ${q}\n    ssh: ${q}\n    session: ${q}\n"
+      ) peerMachines;
+  routinesYaml = lib.optionalString (machine == "agent-1") ''
+
+    routines:
+      telegram:
+        token-file: /etc/nixos/shared/secrets/telegram-roberts-ai-bot.key
+        # Robert's private chat with the bot.
+        chat: 6037271369
+      dashboard: https://storm.taileff843.ts.net:8443
+  '';
+in
 {
   imports = [
     ../../shared/home/cli-proxy-api.nix
@@ -31,19 +56,13 @@
     routines.enable = machine == "agent-1";
   };
 
-  # ama's config on agent-1 holds only what the routines' messages to Robert
-  # need: the Telegram bot's token, which `just sync` of agent-fleet places,
-  # the chat, and the dashboard's address for the links.
-  xdg.configFile."all-my-agents/config.yaml" = lib.mkIf (machine == "agent-1") {
-    text = ''
-      routines:
-        telegram:
-          token-file: /etc/nixos/shared/secrets/telegram-roberts-ai-bot.key
-          # Robert's private chat with the bot.
-          chat: 6037271369
-        dashboard: https://storm.taileff843.ts.net:8443
-    '';
-  };
+  # Every fleet host lists the other fleet hosts from ./fleet.json under
+  # `machines:` so `ama agent ... --machine LABEL` and `ama wait ... --machine LABEL`
+  # can reach running peers over `~/.ssh/fleet-peers` (managed by `scripts/peers`).
+  # Non-fleet machines (storm, laptops) are omitted because fleet hosts have no SSH
+  # access to them. On agent-1, `routines:` holds the Telegram bot token (placed by
+  # `just sync`), Robert's chat ID, and the dashboard URL for links.
+  xdg.configFile."all-my-agents/config.yaml".text = machinesYaml + routinesYaml;
 
   services.agent-files = {
     enable = !isHyper;

@@ -2,8 +2,26 @@
 # All SSH paths and field names come from literals below.
 # shellcheck disable=SC2029
 set -euo pipefail
+skills_only=false
+if [[ ${1:-} == --skills ]]; then
+    skills_only=true
+    shift
+fi
 host=${1:?expected a Hyper worker}
+target_host=${2:-$host}
 [[ $host == agent-[3-5] ]] || exit 2
+
+sync_skills() {
+    local target
+    for target in .claude .codex .gemini; do
+        rsync -a --mkpath "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix} "$target_host":"$target/skills/"
+    done
+}
+
+if [[ $skills_only == true ]]; then
+    sync_skills
+    exit 0
+fi
 
 # Send only runtime credentials through SSH, never through Nix or argv.
 rsync -p --mkpath --rsync-path="sudo rsync" --chmod=F600 \
@@ -22,9 +40,7 @@ for field in user.name user.email; do
     git config --get "$field" | ssh "$host" "read value; and git config --file ~/.gitconfig $field \"\$value\""
 done
 ssh "$host" 'mkdir -p ~/.claude ~/projects/hyper ~/projects/shuttle'
-for target in .codex .gemini; do
-    rsync -a --mkpath "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix} "$host":"$target/skills/"
-done
+sync_skills
 # Seed only storm's preferred model. Workspace trust and login state stay local.
 settings=.gemini/antigravity-cli/settings.json
 if [[ -f $HOME/$settings ]]; then

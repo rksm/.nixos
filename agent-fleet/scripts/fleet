@@ -8,6 +8,7 @@ Run just fleet COMMAND [HOST] from /etc/nixos.
 
   status                  List servers, volumes and paid snapshots
   ssh HOST [COMMAND...]   Connect as robert
+  deploy [HOST]           Deploy NixOS to running fleet hosts (OpenTofu + Hyper), or HOST
   peers                   Refresh SSH access between running machines
   tailscale-key           Show the enrollment key expiry
   tailscale-key FILE YYYY-MM-DD
@@ -41,6 +42,8 @@ case "$#:${1:-}:${2:-}" in
     1:tailscale-key:) exec ./scripts/tailscale-login --check ;;
     3:tailscale-key:*) exec ./scripts/tailscale-login --store "$2" "$3" ;;
     1:peers:) exec ./scripts/peers ;;
+    1:deploy:) exec just deploy ;;
+    2:deploy:*) exec just deploy "$2" ;;
     1:status:)
         hcloud server list
         hcloud volume list

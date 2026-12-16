@@ -27,26 +27,83 @@ _for-hosts recipe host="" *args:
         nix/fleet.json)
 
     # Remote recipes only target provisioned hosts; local builds can target any host in fleet.json.
+    # Deploy and switch also include running Hyper workers managed by hcloud.
     require_provisioned=true
+    include_hyper=false
     if [[ "$recipe" == "_build" ]]; then
         require_provisioned=false
+    elif [[ "$recipe" == "_deploy" || "$recipe" == "_switch" ]]; then
+        include_hyper=true
+    fi
+
+    hosts=()
+    if [[ -n "$requested_hosts" ]]; then
+        if [[ "$requested_hosts" == ,* || "$requested_hosts" == *, || "$requested_hosts" == *,,* ]]; then
+            echo "Host lists cannot contain empty hostnames." >&2
+            exit 1
+        fi
+        IFS=',' read -r -a hosts <<<"$requested_hosts"
+        for host in "${hosts[@]}"; do
+            if ! jq -e --arg host "$host" 'has($host)' <<<"$fleet" >/dev/null; then
+                echo "Unknown host: $host" >&2
+                exit 1
+            fi
+        done
     fi
 
     server_ips='{}'
     if [[ "$require_provisioned" == "true" ]]; then
-        outputs=$(tofu output -json)
-        server_ips=$(jq -ce '
-            if type == "object" then
-                if has("server_ips") then
-                    (.server_ips.value // error("missing server_ips value"))
-                    | if type == "object" then . else error("server_ips is not an object") end
+        need_opentofu=false
+        need_hyper=false
+        if [[ -z "$requested_hosts" ]]; then
+            need_opentofu=true
+            need_hyper=$include_hyper
+        else
+            for host in "${hosts[@]}"; do
+                if [[ "$include_hyper" == "true" ]] && jq -e --arg host "$host" '.[$host].role == "hyper"' <<<"$fleet" >/dev/null; then
+                    need_hyper=true
                 else
-                    {}
+                    need_opentofu=true
+                fi
+            done
+        fi
+
+        tofu_ips='{}'
+        if [[ "$need_opentofu" == "true" ]]; then
+            outputs=$(tofu output -json)
+            tofu_ips=$(jq -ce '
+                if type == "object" then
+                    if has("server_ips") then
+                        (.server_ips.value // error("missing server_ips value"))
+                        | if type == "object" then . else error("server_ips is not an object") end
+                    else
+                        {}
+                    end
+                else
+                    error("tofu output is not an object")
                 end
-            else
-                error("tofu output is not an object")
-            end
-        ' <<<"$outputs")
+            ' <<<"$outputs")
+        fi
+
+        hyper_ips='{}'
+        if [[ "$need_hyper" == "true" ]]; then
+            hyper_servers=$(hcloud server list --selector fleet=agent-fleet -o json)
+            hyper_ips=$(jq -ce --argjson fleet "$fleet" '
+                (. // [])
+                | if type == "array" then . else error("hcloud server list is not an array") end
+                | reduce (
+                    .[]
+                    | select(
+                        .status == "running"
+                        and ($fleet[.name].role? == "hyper")
+                        and .labels.managed_by == "hyper-worker"
+                        and (.public_net.ipv4.ip | type == "string" and length > 0)
+                    )
+                ) as $s ({}; .[$s.name] = $s.public_net.ipv4.ip)
+            ' <<<"$hyper_servers")
+        fi
+
+        server_ips=$(jq -cn --argjson tofu "$tofu_ips" --argjson hyper "$hyper_ips" '$tofu + $hyper')
     fi
 
     if [[ -z "$requested_hosts" ]]; then
@@ -61,22 +118,16 @@ _for-hosts recipe host="" *args:
         else
             mapfile -t hosts < <(jq -r 'keys[]' <<<"$fleet")
         fi
-    else
-        if [[ "$requested_hosts" == ,* || "$requested_hosts" == *, || "$requested_hosts" == *,,* ]]; then
-            echo "Host lists cannot contain empty hostnames." >&2
-            exit 1
-        fi
-        IFS=',' read -r -a hosts <<<"$requested_hosts"
     fi
 
     for host in "${hosts[@]}"; do
-        if ! jq -e --arg host "$host" 'has($host)' <<<"$fleet" >/dev/null; then
-            echo "Unknown host: $host" >&2
-            exit 1
-        fi
         if [[ "$require_provisioned" == "true" ]]; then
             if ! jq -e --arg host "$host" 'has($host) and (.[$host] | type == "string" and length > 0)' <<<"$server_ips" >/dev/null; then
-                echo "Host is not currently provisioned: $host" >&2
+                if [[ "$include_hyper" == "true" ]] && jq -e --arg host "$host" '.[$host].role == "hyper"' <<<"$fleet" >/dev/null; then
+                    echo "Hyper worker is not currently running: $host" >&2
+                else
+                    echo "Host is not currently provisioned: $host" >&2
+                fi
                 exit 1
             fi
         fi
@@ -129,6 +180,22 @@ host-ip host="":
 [private]
 _host-ip host:
     @tofu output -json server_ips | jq -er --arg host "{{ host }}" '.[$host]'
+
+[private]
+_hyper-ip host:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    hcloud server list --selector fleet=agent-fleet -o json | jq -er --arg host "{{ host }}" '
+        (. // [])
+        | map(select(
+            .name == $host
+            and .status == "running"
+            and .labels.managed_by == "hyper-worker"
+        ))
+        | if length == 1 then .[0].public_net.ipv4.ip
+          else error("Hyper worker \($host) is not running")
+          end
+    '
 
 # Update the generated fleet entries in the user's SSH configuration.
 ssh-config:
@@ -345,7 +412,7 @@ _sync host:
             "robert@$ip:/etc/nixos/shared/secrets/"
     fi
 
-# Activate the current root flake on the selected hosts.
+# Activate the current root flake on the selected hosts (OpenTofu + running Hyper workers).
 switch host="":
     just _for-hosts _switch "$@"
 
@@ -353,8 +420,19 @@ switch host="":
 _switch host:
     #!/usr/bin/env bash
     set -euo pipefail
-    ip=$(just _host-ip {{ host }})
-    export NIX_SSHOPTS='-i {{ ssh_key }} -o IdentitiesOnly=yes -o ControlMaster=no -o ControlPath=none -o UserKnownHostsFile={{ known_hosts }} -o StrictHostKeyChecking=accept-new'
+    if jq -e --arg host "{{ host }}" '.[$host].role == "hyper"' nix/fleet.json >/dev/null; then
+        ip=$(just _hyper-ip {{ host }})
+        config="$HOME/.ssh/agent-fleet-{{ host }}.conf"
+        known="$config.known_hosts"
+        if [[ ! -f "$config" || ! -f "$known" ]] || ! grep -Fxq "    HostName $ip" "$config"; then
+            echo "Missing or stale SSH config for {{ host }} ($ip). Check just fleet start {{ host }}." >&2
+            exit 1
+        fi
+        export NIX_SSHOPTS="-i {{ ssh_key }} -o IdentitiesOnly=yes -o ControlMaster=no -o ControlPath=none -o UserKnownHostsFile=$known -o StrictHostKeyChecking=yes"
+    else
+        ip=$(just _host-ip {{ host }})
+        export NIX_SSHOPTS='-i {{ ssh_key }} -o IdentitiesOnly=yes -o ControlMaster=no -o ControlPath=none -o UserKnownHostsFile={{ known_hosts }} -o StrictHostKeyChecking=accept-new'
+    fi
     # The hosts fetch what the caches hold themselves, which is faster than
     # uploading it from home. storm sends only what it built.
     nixos-rebuild switch \
@@ -363,16 +441,54 @@ _switch host:
         --use-substitutes \
         --sudo
 
-# Copy and activate the current Nix flake.
+# Copy and activate the current Nix flake (OpenTofu + running Hyper workers).
 deploy host="":
     just _for-hosts _deploy "$@"
 
 [private]
 _deploy host:
-    just _sync {{ host }}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if jq -e --arg host "{{ host }}" '.[$host].role == "hyper"' nix/fleet.json >/dev/null; then
+        just _deploy-hyper {{ host }}
+    else
+        just _sync {{ host }}
+        just _switch {{ host }}
+        just _ensure-agent-hooks {{ host }}
+        just _sync-ai-resources {{ host }}
+    fi
+
+[private]
+_deploy-hyper host:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    netrc_file="../shared/secrets/hyper-video-cachix-netrc.key"
+    test -f "$netrc_file"
+    ip=$(just _hyper-ip {{ host }})
+    config="$HOME/.ssh/agent-fleet-{{ host }}.conf"
+    known="$config.known_hosts"
+    if [[ ! -f "$config" || ! -f "$known" ]] || ! grep -Fxq "    HostName $ip" "$config"; then
+        echo "Missing or stale SSH config for {{ host }} ($ip). Check just fleet start {{ host }}." >&2
+        exit 1
+    fi
+    ssh=(
+        ssh
+        -i "{{ ssh_key }}"
+        -o IdentitiesOnly=yes
+        -o ControlMaster=no
+        -o ControlPath=none
+        -o UserKnownHostsFile="$known"
+        -o StrictHostKeyChecking=yes
+    )
+    rsync -p --mkpath \
+        --chmod=F600 \
+        --chown=root:root \
+        --rsync-path="sudo rsync" \
+        -e "${ssh[*]}" \
+        "$netrc_file" \
+        "robert@$ip:/etc/nixos/shared/secrets/"
     just _switch {{ host }}
-    just _ensure-agent-hooks {{ host }}
-    just _sync-ai-resources {{ host }}
+    RSYNC_RSH="${ssh[*]}" ./scripts/seed-hyper --skills {{ host }} "robert@$ip"
 
 # Install or refresh the agent hooks for Herdr and RTK.
 ensure-agent-hooks host="":
