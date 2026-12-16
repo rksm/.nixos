@@ -49,6 +49,7 @@
   # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
   audio-video-image-editing.enable = true;
+  caramel-2.enable = true;
   firewall.enable = false;
   gaming.enable = true;
   hardware.nvidia.open = true;

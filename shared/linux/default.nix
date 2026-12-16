@@ -26,6 +26,7 @@
     ./vibetyper.nix
     ./freestyle.nix
     ./hex.nix
+    ./caramel-2.nix
     ./computer-use.nix
   ];
 

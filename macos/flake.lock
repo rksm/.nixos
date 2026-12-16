@@ -121,6 +121,27 @@
         "type": "github"
       }
     },
+    "caramel-2-linux": {
+      "inputs": {
+        "nixpkgs": [
+          "linux",
+          "nixpkgs-ai"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797421881,
+        "narHash": "sha256-gRjJLEbxESg1dzkbp5fc+PGUPBqSUts3yrjd8LjMSGg=",
+        "owner": "rksm",
+        "repo": "caramel-2-linux",
+        "rev": "696c0f98ad819692cebc2ed7902092929a0c9068",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rksm",
+        "repo": "caramel-2-linux",
+        "type": "github"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1781825982,
@@ -519,6 +540,7 @@
         "ai-quotas": "ai-quotas",
         "all-my-agents": "all-my-agents",
         "ast-outline": "ast-outline",
+        "caramel-2-linux": "caramel-2-linux",
         "disko": "disko",
         "flux-reconciler": "flux-reconciler",
         "herdr-nix": "herdr-nix",
