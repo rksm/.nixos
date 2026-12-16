@@ -31,11 +31,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797441698,
-        "narHash": "sha256-UBU51ErvaD+JBTr/ucNpEavzHLTTRsMiTts/PEw+rtc=",
+        "lastModified": 1797459969,
+        "narHash": "sha256-0mBE/QyecPjljiPo5VYGmBebE4TwXQjfZgeIY21KO10=",
         "owner": "rksm",
         "repo": "ai-talk",
-        "rev": "5917170e1a69019702045cc45faeaa00af489e2c",
+        "rev": "f152e3595ee3fb05c2f2df627e87cc81de9945a4",
         "type": "github"
       },
       "original": {
