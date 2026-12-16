@@ -16,6 +16,7 @@ servers=$(hcloud server list --selector fleet=agent-fleet -o json | jq -r --slur
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ControlPath=none -o StrictHostKeyChecking=yes)
 hosts=()
 peers=()
+declare -A tail_ips
 while read -r host ip; do
     [[ $host =~ ^agent-[0-9]+$ && $ip =~ ^[0-9.]+$ ]]
     if ! ssh -G -T "$host" | grep -Fx "hostname $ip" >/dev/null; then
@@ -33,22 +34,28 @@ fi
 hostname
 ssh-keygen -y -f fleet_ed25519 | cut -d' ' -f2
 sudo -n cut -d' ' -f2 /etc/ssh/ssh_host_ed25519_key.pub
+tailscale status --json | jq -er '
+    if .BackendState == "Running" and .MagicDNSSuffix == "taileff843.ts.net"
+    then .Self.TailscaleIPs[0] else "-" end'
 REMOTE
     )
     mapfile -t fields <<<"$keys"
     # An OpenSSH Ed25519 public key encodes to 68 base64 characters.
     key='^[A-Za-z0-9+/]{68}$'
-    if [[ ${#fields[@]} != 3 || ${fields[0]} != "$host" || ! ${fields[1]} =~ $key || ! ${fields[2]} =~ $key ]]; then
+    if [[ ${#fields[@]} != 4 || ${fields[0]} != "$host" || ! ${fields[1]} =~ $key || ! ${fields[2]} =~ $key ]]; then
         echo "Unexpected identity from $host" >&2
         exit 1
     fi
+    [[ ${fields[3]} == - || ${fields[3]} =~ ^100\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
+    tail_ips[$host]=${fields[3]}
     hosts+=("$host")
-    peers+=("$host $ip ${fields[1]} ${fields[2]}")
+    peers+=("$host $ip ${fields[3]} ${fields[1]} ${fields[2]}")
 done <<<"$servers"
 
 for host in "${hosts[@]}"; do
     echo "Updating SSH peers on $host"
     {
+        printf 'local_tail_ip=%q\n' "${tail_ips[$host]}"
         cat <<'REMOTE'
 set -euo pipefail
 umask 077
@@ -60,8 +67,12 @@ if [[ -e authorized_keys ]]; then
     awk '!/ agent-fleet-peer:agent-[0-9]+$/' authorized_keys > "$tmp/authorized_keys"
 fi
 self=$(hostname)
-while read -r peer ip userkey hostkey; do
+while read -r peer ip tail_ip userkey hostkey; do
     [[ $peer != "$self" ]] || continue
+    # Both ends must choose the same network for the source-IP restriction.
+    if [[ $local_tail_ip != - && $tail_ip != - ]]; then
+        ip=$tail_ip
+    fi
     echo "from=\"$ip\" ssh-ed25519 $userkey agent-fleet-peer:$peer" >> "$tmp/authorized_keys"
     echo "$ip ssh-ed25519 $hostkey" >> "$tmp/fleet-known_hosts"
     cat >> "$tmp/fleet-peers" <<CONFIG

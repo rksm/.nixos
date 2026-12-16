@@ -31,12 +31,18 @@ Hyper worker keeps its own pinned host key until you delete the worker.
 * SSH between machines
 
 From any running fleet machine, use =ssh agent-5= or the name of another
-machine. All five machines use OpenSSH over public IPv4. Only =agent-1=
-and =agent-2= also join Tailscale.
+machine. All five run OpenSSH with public keys. Password and
+keyboard-interactive authentication are disabled. The Tailscale SSH
+server stays off.
+
+When both machines have joined the tailnet, =just fleet peers= configures
+their SSH aliases to use Tailscale IPv4. Pairs with a machine awaiting
+login use public IPv4 until the next refresh. Storm keeps its public SSH
+route for installation and recovery. Public port 22 stays open.
 
 Each machine creates its own =~/.ssh/fleet_ed25519= key. Storm collects
 the public keys and pins the SSH host keys over its verified connections.
-Each peer can log in as =robert= from its own public IPv4 address. This
+Each peer can log in as =robert= from its configured IPv4 address. This
 account can use passwordless sudo, so a compromise of one machine can
 affect the entire fleet.
 
@@ -59,6 +65,13 @@ cd /etc/nixos
 just fleet start agent-3
 just fleet ssh agent-3
 #+END_SRC
+
+Open the Tailscale login link printed during startup and connect the new
+worker to the same tailnet as storm. Startup waits up to five minutes.
+If the link expires, run =just fleet start agent-3= again. The server
+remains billable while it waits. A reboot or power cycle preserves the
+Tailscale identity on disk. A recreated worker needs a new login, as does
+a machine whose Tailscale node key has expired.
 
 =just fleet start agent-3= builds NixOS locally before renting a =ccx53= in Nuremberg
 with 32 dedicated vCPUs, 128 GB RAM and a 600 GB local disk. The Linux

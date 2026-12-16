@@ -149,5 +149,11 @@ if ! ssh "$host" 'test -f ~/.hyper-ready'; then
     ssh "$host" 'touch ~/.hyper-ready'
 fi
 trap - ERR
+# New disks need their own Tailscale identity. Keep storm's management
+# connection usable even when the browser login has to finish later.
+if ! ssh "$host" 'sudo tailscale up --timeout=5m'; then
+    echo "Tailscale login pending. Retry just fleet start $host to finish." >&2
+    exit 1
+fi
 ./scripts/peers
 echo "Ready. Use ssh $host or select $host in ama."

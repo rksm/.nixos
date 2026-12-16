@@ -45,13 +45,13 @@ in
   networking.firewall = {
     enable = true;
     allowedTCPPorts = [ 22 ];
-    allowedUDPPorts = lib.optional config.services.tailscale.enable config.services.tailscale.port;
-    trustedInterfaces = [ "tailscale0" ];
+    allowedUDPPorts = [ config.services.tailscale.port ];
+    trustedInterfaces = lib.optional (!isHyper) "tailscale0";
   };
 
   services.resolved.enable = true;
   security.polkit.enable = true;
-  services.tailscale.enable = !isHyper;
+  services.tailscale.enable = true;
   # Compressed in-RAM swap absorbs short memory spikes before earlyoom kills a build process.
   zramSwap.enable = true;
   # Without earlyoom, the kernel's OOM killer can take 15+ minutes to act while thrashing and
@@ -173,6 +173,7 @@ in
     enable = true;
     settings = {
       PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
       PermitRootLogin = "prohibit-password";
       # all-my-agents shares one SSH connection per machine for all its
       # commands, transcript reads, and streams (the default is 10).

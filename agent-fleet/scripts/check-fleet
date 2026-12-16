@@ -36,7 +36,15 @@ if [[ ${!#} == bash ]]; then
     export HOME="$HOME/$host"
     hostname() { basename "$HOME"; }
     sudo() { cut -d' ' -f2 fleet_ed25519.pub; }
-    export -f hostname sudo
+    tailscale() {
+        local number=${HOME##*-}
+        if [[ $number == 5 && ! -e $HOME/enrolled ]]; then
+            echo '{"BackendState":"NeedsLogin"}'
+        else
+            echo "{\"BackendState\":\"Running\",\"MagicDNSSuffix\":\"taileff843.ts.net\",\"Self\":{\"TailscaleIPs\":[\"100.64.0.$number\"]}}"
+        fi
+    }
+    export -f hostname sudo tailscale
     exec bash
 fi
 echo "$*" >> "$HOME/tunnels"
@@ -94,6 +102,12 @@ echo "unrelated" > "$auth"
 test "$(grep -c ' agent-fleet-peer:agent-5$' "$auth")" = 1
 grep -q '^from="192.0.2.5" ' "$auth"
 grep -Fxq 'Host agent-1' "$temp/agent-5/.ssh/fleet-peers"
+grep -Fxq '    HostName 192.0.2.1' "$temp/agent-5/.ssh/fleet-peers"
+touch "$temp/agent-5/enrolled"
+./scripts/fleet peers
+grep -Fq 'from="100.64.0.5" ' "$auth"
+grep -Fxq '    HostName 100.64.0.1' "$temp/agent-5/.ssh/fleet-peers"
+grep -Fq '100.64.0.1 ssh-ed25519 ' "$temp/agent-5/.ssh/fleet-known_hosts"
 sed -i 's/"agent-5","status":"running"/"agent-5","status":"off"/' "$temp/servers"
 ./scripts/fleet peers
 test "$(cat "$auth")" = unrelated
