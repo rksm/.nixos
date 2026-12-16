@@ -45,8 +45,8 @@ in
 
   networking.firewall = {
     enable = true;
-    # Only agent-1 keeps public SSH open; agent-2..agent-5 accept SSH over Tailscale only.
-    allowedTCPPorts = lib.optional isAgent1 22;
+    # All fleet hosts accept SSH over Tailscale only; zero public TCP ports are open.
+    allowedTCPPorts = [ ];
     allowedUDPPorts = [ config.services.tailscale.port ];
     trustedInterfaces = lib.optional (!isHyper) "tailscale0";
     interfaces.tailscale0.allowedTCPPorts = lib.optional isHyper 22;
@@ -215,8 +215,8 @@ in
 
   services.openssh = {
     enable = true;
-    # Only agent-1 exposes SSH on the public firewall; agent-2..agent-5 use tailscale0.
-    openFirewall = isAgent1;
+    # All fleet hosts expose SSH over tailscale0 only, never on the public firewall.
+    openFirewall = false;
     settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;

@@ -121,18 +121,14 @@ wait_for_ssh() {
     fail "Timed out waiting for bootstrap SSH login as ${user}@${ip} after ${ssh_wait_timeout}s."
   fi
 
-  if [[ "$host" != "agent-1" ]]; then
-    log "Waiting for $host to appear on Tailscale..."
-    while (( SECONDS < deadline )); do
-      if ip=$("$repository_dir/scripts/tailscale-ip" --online "$host" 2>/dev/null); then
-        break
-      fi
-      sleep 3
-    done
-    [[ -n "${ip:-}" ]] || fail "Timed out waiting for $host on Tailscale after ${ssh_wait_timeout}s."
-  else
-    ip=$(host_ip "$host")
-  fi
+  log "Waiting for $host to appear on Tailscale..."
+  while (( SECONDS < deadline )); do
+    if ip=$("$repository_dir/scripts/tailscale-ip" --online "$host" 2>/dev/null); then
+      break
+    fi
+    sleep 3
+  done
+  [[ -n "${ip:-}" ]] || fail "Timed out waiting for $host on Tailscale after ${ssh_wait_timeout}s."
 
   log "Waiting for SSH host key on $host ($ip)..."
   just --justfile "$justfile" _refresh-host-key "$host"

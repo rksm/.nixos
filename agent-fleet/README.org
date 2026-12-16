@@ -37,16 +37,17 @@ SSH server stays off.
 
 When both machines have joined the tailnet, =just fleet peers= configures
 their SSH aliases to use Tailscale IPv4. Access from fleet hosts to storm
-uses Tailscale IPv4 only, once both ends are enrolled. Only =agent-1= keeps
-public TCP port 22 and Syncthing port 22000 open in the Hetzner and NixOS
-firewalls. Workers =agent-2=..=agent-5= use the =agent-fleet-private= Hetzner
-firewall (only UDP 41641 for direct WireGuard peer connections, zero public
-TCP ports) and accept SSH only over Tailscale. Fresh =nixos-anywhere= installs
-temporarily attach the bootstrap firewall, auto-join Tailscale on first NixOS
-boot via the encrypted enrollment key (deleting the key file immediately), and
-switch the worker to =agent-fleet-private=. Restoring =agent-2= from a warmed
-snapshot attaches =agent-fleet-private= immediately with no public TCP ports
-opened.
+uses Tailscale IPv4 only, once both ends are enrolled. All five fleet hosts
+(=agent-1=..=agent-5=) use the =agent-fleet-private= Hetzner firewall (only
+UDP 41641 for direct WireGuard peer connections, zero public TCP ports) and
+accept SSH and Syncthing only over Tailscale. Fresh =nixos-anywhere= installs
+temporarily attach the =agent-fleet= bootstrap firewall, auto-join Tailscale
+on first NixOS boot via the encrypted enrollment key (deleting the key file
+immediately), and switch the host to =agent-fleet-private=. Restoring
+=agent-2= from a warmed snapshot attaches =agent-fleet-private= immediately
+with no public TCP ports opened. If Tailscale ever stops answering on a host,
+recover through the Hetzner web VNC console or temporarily attach the
+=agent-fleet= firewall.
 
 Each machine creates its own =~/.ssh/fleet_ed25519= key. Storm collects
 the public keys and pins the SSH host keys over its verified connections.

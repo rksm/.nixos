@@ -18,8 +18,8 @@
   services.syncthing = {
     group = "users";
     dataDir = lib.mkForce "/home/robert/.local/share/syncthing";
-    # Keep Syncthing public port 22000 closed on agent-2 (it syncs over tailscale0).
-    openDefaultPorts = config.networking.hostName == "agent-1";
+    # Keep Syncthing public port 22000 closed on all fleet hosts (sync runs over tailscale0).
+    openDefaultPorts = false;
     package = pkgs.latest.syncthing;
   };
 

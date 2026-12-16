@@ -23,6 +23,12 @@ variable "agent_2_image" {
   description = "Image name or Hetzner snapshot ID used when creating agent-2"
 }
 
+variable "agent_1_bootstrap" {
+  type        = bool
+  default     = false
+  description = "Temporarily attach the public SSH firewall to agent-1 during fresh nixos-anywhere installs"
+}
+
 variable "agent_2_bootstrap" {
   type        = bool
   default     = false
@@ -125,7 +131,7 @@ resource "hcloud_server" "fleet" {
 
   ssh_keys = [hcloud_ssh_key.fleet.id]
   firewall_ids = [
-    each.key == "agent-1" || (each.key == "agent-2" && var.agent_2_bootstrap)
+    (each.key == "agent-1" && var.agent_1_bootstrap) || (each.key == "agent-2" && var.agent_2_bootstrap)
     ? hcloud_firewall.fleet.id
     : hcloud_firewall.fleet_private.id
   ]

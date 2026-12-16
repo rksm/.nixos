@@ -173,7 +173,7 @@ create host="": _check-tailscale-key tf-apply
 tf-destroy *args: && ssh-config
     tofu destroy {{ args }}
 
-# Print the selected hosts' SSH IPv4 addresses (public for agent-1, Tailscale for agent-2).
+# Print the selected hosts' Tailscale SSH IPv4 addresses.
 host-ip host="":
     just _for-hosts _host-ip "$@"
 
@@ -183,13 +183,7 @@ _public-ip host:
 
 [private]
 _host-ip host:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [[ "{{ host }}" == "agent-1" ]]; then
-        just _public-ip {{ host }}
-    else
-        ./scripts/tailscale-ip {{ host }}
-    fi
+    @./scripts/tailscale-ip {{ host }}
 
 [private]
 _hyper-ip host:
@@ -247,12 +241,10 @@ _ssh-config:
         while IFS=$'\t' read -r host pub_ip; do
             [[ -n "$host" ]] || continue
             target_ip="$pub_ip"
-            if [[ "$host" != "agent-1" ]]; then
-                # Non-agent-1 hosts use Tailscale-only ingress once enrolled.
-                ts_ip=$(./scripts/tailscale-ip "$host" 2>/dev/null || true)
-                if [[ -n "$ts_ip" ]]; then
-                    target_ip="$ts_ip"
-                fi
+            # All fleet hosts use Tailscale-only ingress once enrolled.
+            ts_ip=$(./scripts/tailscale-ip "$host" 2>/dev/null || true)
+            if [[ -n "$ts_ip" ]]; then
+                target_ip="$ts_ip"
             fi
             printf 'Host %s\n' "$host"
             printf '    HostName %s\n' "$target_ip"
@@ -294,46 +286,36 @@ _install host:
     set -euo pipefail
     pub_ip=$(just _public-ip {{ host }})
     unset SSH_PRIVATE_KEY
-    extra_args=()
-    temp=
-    trap '[[ -n "$temp" ]] && rm -rf "$temp"' EXIT
-    if [[ "{{ host }}" != "agent-1" ]]; then
-        temp=$(mktemp -d)
-        mkdir -p "$temp/var/lib/tailscale"
-        chmod 755 "$temp" "$temp/var" "$temp/var/lib"
-        chmod 700 "$temp/var/lib/tailscale"
-        ./scripts/tailscale-login --write-bootstrap-key "$temp/var/lib/tailscale/bootstrap-auth-key"
-        extra_args=(--extra-files "$temp")
-    fi
+    temp=$(mktemp -d)
+    trap 'rm -rf "$temp"' EXIT
+    mkdir -p "$temp/var/lib/tailscale"
+    chmod 755 "$temp" "$temp/var" "$temp/var/lib"
+    chmod 700 "$temp/var/lib/tailscale"
+    ./scripts/tailscale-login --write-bootstrap-key "$temp/var/lib/tailscale/bootstrap-auth-key"
     nixos-anywhere \
         --flake "..#{{ host }}" \
         -i "{{ ssh_key }}" \
-        "${extra_args[@]}" \
+        --extra-files "$temp" \
         --ssh-option "IdentitiesOnly=yes" \
         --ssh-option "ControlMaster=no" \
         --ssh-option "ControlPath=none" \
         --ssh-option "StrictHostKeyChecking=no" \
         --ssh-option "UserKnownHostsFile=/dev/null" \
         "root@$pub_ip"
-    if [[ "{{ host }}" != "agent-1" ]]; then
-        # Lock down public ingress and wait for the host to join Tailscale via bootstrap key.
-        server_id=$(hcloud server list --selector fleet=agent-fleet -o json | jq -er --arg host "{{ host }}" '.[] | select(.name == $host) | .id')
-        hcloud firewall apply-to-resource agent-fleet-private --type server --server "$server_id"
-        hcloud firewall remove-from-resource agent-fleet --type server --server "$server_id"
-        echo "Waiting for {{ host }} to join Tailscale..."
-        for _ in $(seq 1 60); do
-            if ./scripts/tailscale-ip --online {{ host }} >/dev/null 2>&1; then
-                break
-            fi
-            sleep 2
-        done
-        ./scripts/tailscale-ip --online {{ host }} >/dev/null
-        just _refresh-host-key {{ host }}
-        just ssh-config
-    else
-        just _refresh-host-key {{ host }}
-        just _tailscale-login {{ host }}
-    fi
+    # Lock down public ingress and wait for the host to join Tailscale via bootstrap key.
+    server_id=$(hcloud server list --selector fleet=agent-fleet -o json | jq -er --arg host "{{ host }}" '.[] | select(.name == $host) | .id')
+    hcloud firewall apply-to-resource agent-fleet-private --type server --server "$server_id"
+    hcloud firewall remove-from-resource agent-fleet --type server --server "$server_id"
+    echo "Waiting for {{ host }} to join Tailscale..."
+    for _ in $(seq 1 60); do
+        if ./scripts/tailscale-ip --online {{ host }} >/dev/null 2>&1; then
+            break
+        fi
+        sleep 2
+    done
+    ./scripts/tailscale-ip --online {{ host }} >/dev/null
+    just _refresh-host-key {{ host }}
+    just ssh-config
 
 # Replace the stored SSH host keys after an install or rebuild.
 refresh-host-key host="":

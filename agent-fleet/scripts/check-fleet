@@ -90,8 +90,7 @@ done
 just --justfile ../justfile ssh-config
 just ssh-config
 test "$(grep -Fxc 'Include ~/.ssh/agent-fleet' "$HOME/.ssh/config")" = 1
-"$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-1" | grep -Fx "hostname 192.0.2.1"
-for number in 2 3 4 5; do
+for number in 1 2 3 4 5; do
     "$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-$number" | grep -Fx "hostname 100.64.0.$number"
 done
 test ! -e "$temp/changes"
@@ -203,10 +202,10 @@ SERVERS
 printf 'Host agent-5\n    HostName 100.64.0.5\n' > "$HOME/.ssh/agent-fleet-agent-5.conf"
 touch "$HOME/.ssh/agent-fleet-agent-5.conf.known_hosts"
 
-# Switching without HOST includes both OpenTofu hosts (agent-1 public, agent-2 Tailscale) and running Hyper workers (Tailscale).
+# Switching without HOST includes both OpenTofu hosts and running Hyper workers over Tailscale.
 : > "$HOME/switch.log"
 just switch
-grep -Fq -- '--flake ..#agent-1 --target-host robert@192.0.2.1' "$HOME/switch.log"
+grep -Fq -- '--flake ..#agent-1 --target-host robert@100.64.0.1' "$HOME/switch.log"
 grep -Fq -- '--flake ..#agent-2 --target-host robert@100.64.0.2' "$HOME/switch.log"
 grep -Fq -- "--flake ..#agent-5 --target-host robert@100.64.0.5" "$HOME/switch.log"
 grep -Fq -- "UserKnownHostsFile=$HOME/.ssh/agent-fleet-agent-5.conf.known_hosts -o StrictHostKeyChecking=yes" "$HOME/switch.log"
@@ -232,7 +231,7 @@ if just switch agent-5 2>/dev/null; then exit 1; fi
 echo '[]' > "$temp/servers"
 : > "$HOME/switch.log"
 just switch
-grep -Fq -- '--flake ..#agent-1 --target-host robert@192.0.2.1' "$HOME/switch.log"
+grep -Fq -- '--flake ..#agent-1 --target-host robert@100.64.0.1' "$HOME/switch.log"
 grep -Fq -- '--flake ..#agent-2 --target-host robert@100.64.0.2' "$HOME/switch.log"
 if grep -Fq 'agent-5' "$HOME/switch.log"; then exit 1; fi
 rm -f "$temp/rsync" "$temp/nixos-rebuild" "$temp/tailscale"
