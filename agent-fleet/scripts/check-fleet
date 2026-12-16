@@ -39,20 +39,13 @@ cat > "$temp/hcloud" <<'STUB'
 #!/usr/bin/env bash
 case "$*" in
     "server list -o json")
-        cat <<SERVERS
-[
-    {"id":1,"name":"agent-1"},
-    {"id":2,"name":"agent-2"},
-    {"id":37,"name":"agent-3","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
-    {"id":48,"name":"agent-4","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
-    {"id":59,"name":"agent-5","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
-    {"id":60,"name":"agent-6","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
-    {"id":61,"name":"agent-7","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
-    {"id":62,"name":"agent-8","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
-    {"id":63,"name":"agent-9","labels":{"fleet":"agent-fleet","managed_by":"$owner"}},
-    {"id":64,"name":"agent-10","labels":{"fleet":"agent-fleet","managed_by":"$owner"}}
-]
-SERVERS
+        jq --arg owner "$owner" '[
+            to_entries[] | {
+                name: .key,
+                id: (100 + (.key | ltrimstr("agent-") | tonumber)),
+                labels: {fleet: "agent-fleet", managed_by: (if .value.role == "hyper" then $owner else "opentofu" end)}
+            }
+        ]' nix/fleet.json
         ;;
     "server list --selector fleet=agent-fleet -o json") cat "$HOME/servers" ;;
     *) echo "$*" >> "$HOME/changes" ;;
@@ -129,11 +122,13 @@ chmod +x "$temp/hcloud" "$temp/ssh" "$temp/tofu" "$temp/tailscale"
 test "$(./scripts/tailscale-ip agent-2)" = "100.64.0.2"
 test "$(./scripts/tailscale-ip --online agent-5)" = "100.64.0.5"
 export owner=hyper-worker
-for host in agent-{1..10}; do
+mapfile -t fleet_hosts < <(jq -r 'keys[]' nix/fleet.json)
+for host in "${fleet_hosts[@]}"; do
     if ./scripts/fleet delete "$host" --typo 2>/dev/null; then exit 1; fi
 done
 mkdir "$HOME/.ssh"
-for host in agent-{3..10}; do
+mapfile -t workers < <(jq -r 'to_entries[] | select(.value.role == "hyper") | .key' nix/fleet.json)
+for host in "${workers[@]}"; do
     if ./scripts/fleet delete "$host" 2>/dev/null; then exit 1; fi
     if owner=other ./scripts/fleet delete "$host" --discard 2>/dev/null; then exit 1; fi
     printf 'Host %s\n    HostName 100.64.0.%s\n' "$host" "${host#agent-}" > "$HOME/.ssh/agent-fleet-$host.conf"
@@ -142,9 +137,9 @@ done
 just --justfile ../justfile ssh-config
 just ssh-config
 test "$(grep -Fxc 'Include ~/.ssh/agent-fleet' "$HOME/.ssh/config")" = 1
-for number in {1..10}; do
-    test "$(grep -Fxc "Host agent-$number" "$HOME/.ssh/agent-fleet")" = 1
-    "$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "agent-$number" | grep -Fx "hostname 100.64.0.$number"
+for host in "${fleet_hosts[@]}"; do
+    test "$(grep -Fxc "Host $host" "$HOME/.ssh/agent-fleet")" = 1
+    "$ssh_client" -F "$HOME/.ssh/agent-fleet" -TG "$host" | grep -Fx "hostname 100.64.0.${host#agent-}"
 done
 ./scripts/fleet status agent-10 | grep -Fq 'Tailscale 100.64.0.10'
 if ./scripts/fleet ssh agent-99 true 2>/dev/null; then exit 1; fi
@@ -153,7 +148,7 @@ echo '[]' > "$temp/servers"
 ./scripts/fleet delete agent-4 --discard
 if grep -Fxq 'Host agent-4' "$HOME/.ssh/agent-fleet"; then exit 1; fi
 grep -Fxq 'Host agent-10' "$HOME/.ssh/agent-fleet"
-test "$(cat "$temp/changes")" = "server delete 48"
+test "$(cat "$temp/changes")" = "server delete 104"
 grep -Fq 'tailscale logout' "$temp/tunnels"
 grep -Fxq -- '-O exit agent-4' "$temp/tunnels"
 grep -q 'stop agent-4-proxy.service' "$temp/tunnels"
@@ -165,9 +160,9 @@ for suffix in .conf .conf.known_hosts; do
     test -f "$HOME/.ssh/agent-fleet-agent-5$suffix"
 done
 ./scripts/fleet delete agent-3 --discard
-test "$(tail -1 "$temp/changes")" = "server delete 37"
+test "$(tail -1 "$temp/changes")" = "server delete 103"
 ./scripts/fleet delete agent-5 --discard
-test "$(tail -1 "$temp/changes")" = "server delete 59"
+test "$(tail -1 "$temp/changes")" = "server delete 105"
 
 # Refresh twice, then retire agent-5 and finally all servers. Unrelated keys must survive every step.
 cat > "$temp/hostname" <<'STUB'

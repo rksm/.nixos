@@ -11,7 +11,7 @@ at ./macos/flake.nix:
 
 at ./agent-fleet/ (also built via ./flake.nix):
 - agent-1, agent-2: persistent/burst review fleet (OpenTofu + NixOS)
-- agent-3 through agent-10: on-demand Hyper workers (`just fleet start agent-3`)
+- agent-3 through agent-14: on-demand Hyper workers (`just fleet start agent-3`)
 
 # Deploying `all-my-agents` (`ama`)
 

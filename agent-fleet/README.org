@@ -43,7 +43,7 @@ The Tailscale SSH server stays off.
 When both machines have joined the tailnet, =just fleet peers= configures
 their SSH aliases to use Tailscale IPv4. Access from fleet hosts to storm and
 tuxedo uses Tailscale IPv4 only, once both ends are enrolled. All fleet hosts
-(=agent-1=..=agent-10=) use the =agent-fleet-private= Hetzner firewall (only
+(=agent-1=..=agent-14=) use the =agent-fleet-private= Hetzner firewall (only
 UDP 41641 for direct WireGuard peer connections, zero public TCP ports) and
 accept SSH and Syncthing only over Tailscale. Fresh =nixos-anywhere= installs
 temporarily attach the =agent-fleet= bootstrap firewall, auto-join Tailscale
@@ -108,7 +108,7 @@ that the first boot service removes after login. Enrollment key expiry
 leaves connected machines alone.
 Their node keys have separate expiry dates.
 
-* Hyper development on agent-3 through agent-10
+* Hyper development on agent-3 through agent-14
 
 Each worker has its own checkouts, SSH host key, proxy tunnel and ama session.
 Use any worker name from the table in place of =agent-3= below.
@@ -116,7 +116,7 @@ Use any worker name from the table in place of =agent-3= below.
 | Workers                      | Hetzner type | Dedicated vCPUs |    RAM | Local disk |
 |------------------------------+--------------+-----------------+--------+------------|
 | =agent-3= through =agent-6=  | =ccx53=      |              32 | 128 GB |     600 GB |
-| =agent-7= through =agent-10= | =ccx43=      |              16 |  64 GB |     360 GB |
+| =agent-7= through =agent-14= | =ccx43=      |              16 |  64 GB |     360 GB |
 
 Start the worker from storm with the fleet dev shell allowed in direnv,
 the fleet secrets unlocked, and GitHub CLI signed in.
@@ -246,7 +246,7 @@ Hyper workers. On review hosts (=agent-1=, =agent-2=), it copies the flake and
 runtime secrets (Hyper Video Cachix netrc, R2 credentials, and Syncthing
 password hash) to =/etc/nixos= with mode =0600=. It then activates the
 configuration, refreshes the agent hooks, and publishes the Skillshare skills.
-On running Hyper workers (=agent-3=..=agent-10=), it syncs the Hyper Video
+On running Hyper workers (=agent-3=..=agent-14=), it syncs the Hyper Video
 Cachix netrc, switches NixOS with the pinned host key of each worker, and
 refreshes the seeded Hyper skills across =.agents=, =.claude=, =.codex=, and
 =.gemini=, and the Claude, Codex, and Pi rule files.

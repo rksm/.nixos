@@ -66,5 +66,33 @@
     "serverType": "ccx43",
     "ephemeral": true,
     "role": "hyper"
+  },
+  "agent-11": {
+    "image": "debian-12",
+    "location": "nbg1",
+    "serverType": "ccx43",
+    "ephemeral": true,
+    "role": "hyper"
+  },
+  "agent-12": {
+    "image": "debian-12",
+    "location": "nbg1",
+    "serverType": "ccx43",
+    "ephemeral": true,
+    "role": "hyper"
+  },
+  "agent-13": {
+    "image": "debian-12",
+    "location": "nbg1",
+    "serverType": "ccx43",
+    "ephemeral": true,
+    "role": "hyper"
+  },
+  "agent-14": {
+    "image": "debian-12",
+    "location": "nbg1",
+    "serverType": "ccx43",
+    "ephemeral": true,
+    "role": "hyper"
   }
 }
