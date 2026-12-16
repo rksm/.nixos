@@ -13,6 +13,10 @@ default:
 fleet *args:
     @./scripts/fleet "$@"
 
+# Estimate a full month at current Hetzner prices for the live fleet.
+costs:
+    @if command -v hcloud >/dev/null; then ./scripts/fleet costs; else direnv exec . ./scripts/fleet costs; fi
+
 [private]
 _for-hosts recipe host="" *args:
     #!/usr/bin/env bash

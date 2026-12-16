@@ -6,6 +6,11 @@ Run =just fleet= from =/etc/nixos= on storm to see the commands. Use
 =just fleet status= to see the servers, volumes and snapshots in Hetzner.
 Powering a server off leaves it billable.
 
+Run =just costs= here or =just fleet costs= from =/etc/nixos= for a full
+month at current Hetzner rates. The estimate includes servers, their IPv4
+addresses, backups, volumes and snapshots. It assumes the fleet stays as
+it is and excludes traffic overages.
+
 | Purpose                    | Start                      | Stop paying for compute               |
 |----------------------------+----------------------------+----------------------------------------|
 | Review bot                 | =just fleet start agent-2= | =just fleet delete agent-2=            |

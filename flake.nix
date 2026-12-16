@@ -274,6 +274,7 @@
             nixos-anywhere
             openssh
             opentofu
+            python3
             rsync
             vale
           ];

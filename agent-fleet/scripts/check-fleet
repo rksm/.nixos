@@ -1,11 +1,38 @@
 #!/usr/bin/env bash
-# Check SSH aliases and deletion without credentials or network access.
+# Check fleet commands without credentials or network access.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 ssh_client=$(command -v ssh)
 export HOME=$temp XDG_RUNTIME_DIR=$temp PATH="$temp:$PATH"
+
+# Use the regional monthly cap. Stopping a server leaves it billable.
+PYTHONPATH=scripts python3 -B <<'PY'
+from decimal import Decimal
+from costs import report
+
+server = {
+    "name": "agent-3", "status": "running", "location": {"name": "nbg1"},
+    "server_type": {"name": "ccx53", "prices": [
+        {"location": "ash", "price_monthly": {"gross": "99"}},
+        {"location": "nbg1", "price_monthly": {"gross": "10"}},
+    ]},
+    "public_net": {"ipv4": {"id": 1}}, "backup_window": None,
+}
+stopped = dict(server, name="agent-2", status="off", public_net={"ipv4": None}, backup_window="22-02")
+rates = {
+    "currency": "EUR",
+    "primary_ips": [{"type": "ipv4", "prices": [{"location": "nbg1", "price_monthly": {"gross": "0.50"}}]}],
+    "server_backup": {"percentage": "20"},
+    "volume": {"price_per_gb_month": {"gross": "0.05"}},
+    "image": {"price_per_gb_month": {"gross": "0.02"}},
+}
+result = report([server, stopped], [{"size": 100}], [{"image_size": Decimal("12.5")}], rates)
+summary = " ".join(result.split())
+assert "Running servers 10.00" in summary
+assert "Estimated monthly total 27.75" in summary
+PY
 
 cat > "$temp/hcloud" <<'STUB'
 #!/usr/bin/env bash
