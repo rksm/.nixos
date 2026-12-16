@@ -92,7 +92,20 @@ test "$(tail -1 "$temp/changes")" = "server delete 37"
 ./scripts/fleet delete agent-5 --discard
 test "$(tail -1 "$temp/changes")" = "server delete 59"
 
-# Refresh twice, then retire agent-5. Unrelated keys must survive both steps.
+# Refresh twice, then retire agent-5 and finally all servers. Unrelated keys must survive every step.
+cat > "$temp/hostname" <<'STUB'
+#!/usr/bin/env bash
+echo storm
+STUB
+cat > "$temp/tailscale" <<'STUB'
+#!/usr/bin/env bash
+echo '{"BackendState":"Running","MagicDNSSuffix":"taileff843.ts.net","Self":{"TailscaleIPs":["100.64.0.99"]}}'
+STUB
+chmod +x "$temp/hostname" "$temp/tailscale"
+ssh-keygen -q -t ed25519 -N '' -f "$temp/storm_host_ed25519_key"
+export FLEET_CONTROLLER_HOST_KEY="$temp/storm_host_ed25519_key.pub"
+storm_hostkey=$(cut -d' ' -f2 "$FLEET_CONTROLLER_HOST_KEY")
+
 cat > "$temp/servers" <<'SERVERS'
 [
   {"name":"agent-1","status":"running","labels":{"managed_by":"opentofu"},"public_net":{"ipv4":{"ip":"192.0.2.1"}}},
@@ -101,22 +114,47 @@ cat > "$temp/servers" <<'SERVERS'
 SERVERS
 mkdir -p "$temp/agent-1/.ssh"
 auth="$temp/agent-1/.ssh/authorized_keys"
+storm_auth="$HOME/.ssh/authorized_keys"
 echo "unrelated" > "$auth"
+echo "storm-unrelated" > "$storm_auth"
 ./scripts/fleet peers
 ./scripts/fleet peers
 test "$(grep -c ' agent-fleet-peer:agent-5$' "$auth")" = 1
 grep -q '^from="192.0.2.5" ' "$auth"
 grep -Fxq 'Host agent-1' "$temp/agent-5/.ssh/fleet-peers"
 grep -Fxq '    HostName 192.0.2.1' "$temp/agent-5/.ssh/fleet-peers"
+# agent-1 is on Tailscale so it gets Host storm; agent-5 is not enrolled yet so it does not.
+grep -Fxq 'Host storm' "$temp/agent-1/.ssh/fleet-peers"
+grep -Fxq '    HostName 100.64.0.99' "$temp/agent-1/.ssh/fleet-peers"
+grep -Fxq "100.64.0.99 ssh-ed25519 $storm_hostkey" "$temp/agent-1/.ssh/fleet-known_hosts"
+if grep -Fxq 'Host storm' "$temp/agent-5/.ssh/fleet-peers"; then exit 1; fi
+test "$(grep -c ' agent-fleet-peer:agent-1$' "$storm_auth")" = 1
+grep -q '^from="100.64.0.1" .* agent-fleet-peer:agent-1$' "$storm_auth"
+if grep -q ' agent-fleet-peer:agent-5$' "$storm_auth"; then exit 1; fi
+# Enrolling agent-5 switches peer SSH to Tailscale and grants agent-5 access to storm.
 touch "$temp/agent-5/enrolled"
 ./scripts/fleet peers
 grep -Fq 'from="100.64.0.5" ' "$auth"
 grep -Fxq '    HostName 100.64.0.1' "$temp/agent-5/.ssh/fleet-peers"
 grep -Fq '100.64.0.1 ssh-ed25519 ' "$temp/agent-5/.ssh/fleet-known_hosts"
+grep -Fxq 'Host storm' "$temp/agent-5/.ssh/fleet-peers"
+grep -Fxq '    HostName 100.64.0.99' "$temp/agent-5/.ssh/fleet-peers"
+grep -Fxq "100.64.0.99 ssh-ed25519 $storm_hostkey" "$temp/agent-5/.ssh/fleet-known_hosts"
+grep -q '^from="100.64.0.5" .* agent-fleet-peer:agent-5$' "$storm_auth"
+# Powering off agent-5 revokes it from both agent-1 and storm while keeping storm on agent-1.
 sed -i 's/"agent-5","status":"running"/"agent-5","status":"off"/' "$temp/servers"
 ./scripts/fleet peers
 test "$(cat "$auth")" = unrelated
-test ! -s "$temp/agent-1/.ssh/fleet-peers"
+if grep -Fxq 'Host agent-5' "$temp/agent-1/.ssh/fleet-peers"; then exit 1; fi
+grep -Fxq 'Host storm' "$temp/agent-1/.ssh/fleet-peers"
+if grep -q ' agent-fleet-peer:agent-5$' "$storm_auth"; then exit 1; fi
+grep -q '^from="100.64.0.1" .* agent-fleet-peer:agent-1$' "$storm_auth"
+# Retiring all fleet hosts prunes all fleet keys from storm while keeping unrelated entries.
+echo '[]' > "$temp/servers"
+./scripts/fleet peers
+test "$(cat "$storm_auth")" = storm-unrelated
+rm -f "$temp/hostname" "$temp/tailscale"
+unset FLEET_CONTROLLER_HOST_KEY
 
 # Check Hyper skill seeding (.claude, .codex, .gemini) and fleet deploy/switch with and without Hyper workers.
 mkdir -p "$HOME/projects/ai/skillshare/skills/"{babysit,cleanup,code-explainer,code/yeet,grill-me,grilling,handoff,lessismore,lessismore-audit,lessismore-debt,lessismore-help,lessismore-review,org-mode,pr-comments-tracking,pr-description,pr-implementation,pr-review-and-fix,pr-review-authoring,review-and-fix,rust-best-practices,technical-writing,tldr,use-nix}

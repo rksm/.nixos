@@ -8,7 +8,7 @@
 }:
 let
   fleet = builtins.fromJSON (builtins.readFile ./fleet.json);
-  peerMachines = builtins.filter (name: name != machine) (builtins.attrNames fleet);
+  peerMachines = builtins.filter (name: name != machine) (builtins.attrNames fleet) ++ [ "storm" ];
   machinesYaml =
     if peerMachines == [ ] then
       "machines: []\n"
@@ -56,11 +56,12 @@ in
     routines.enable = machine == "agent-1";
   };
 
-  # Every fleet host lists the other fleet hosts from ./fleet.json under
-  # `machines:` so `ama agent ... --machine LABEL` and `ama wait ... --machine LABEL`
-  # can reach running peers over `~/.ssh/fleet-peers` (managed by `scripts/peers`).
-  # Non-fleet machines (storm, laptops) are omitted because fleet hosts have no SSH
-  # access to them. On agent-1, `routines:` holds the Telegram bot token (placed by
+  # Every fleet host lists the other fleet hosts from ./fleet.json plus storm
+  # under `machines:` so `ama agent ... --machine LABEL` and
+  # `ama wait ... --machine LABEL` can reach running peers (and storm over
+  # Tailscale) via `~/.ssh/fleet-peers` (managed by `scripts/peers`).
+  # Laptops are omitted because fleet hosts have no SSH access to them.
+  # On agent-1, `routines:` holds the Telegram bot token (placed by
   # `just sync`), Robert's chat ID, and the dashboard URL for links.
   xdg.configFile."all-my-agents/config.yaml".text = machinesYaml + routinesYaml;
 

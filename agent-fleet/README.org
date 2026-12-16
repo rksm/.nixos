@@ -30,33 +30,38 @@ Hyper worker keeps its own pinned host key until you delete the worker.
 
 * SSH between machines
 
-From any running fleet machine, use =ssh agent-5= or the name of another
-machine. All five run OpenSSH with public keys. Password and
-keyboard-interactive authentication are disabled. The Tailscale SSH
-server stays off.
+From any running fleet machine, use =ssh agent-5= or =ssh storm= to connect to
+another machine. All five fleet hosts and storm run OpenSSH with public keys.
+Password and keyboard-interactive authentication are disabled. The Tailscale
+SSH server stays off.
 
 When both machines have joined the tailnet, =just fleet peers= configures
-their SSH aliases to use Tailscale IPv4. Pairs with a machine awaiting
-login use public IPv4 until the next refresh. Storm keeps its public SSH
-route for installation and recovery. Public port 22 stays open.
+their SSH aliases to use Tailscale IPv4. Pairs with a fleet machine awaiting
+login use public IPv4 until the next refresh. Access from fleet hosts to storm
+uses Tailscale IPv4 only, once both ends are enrolled. Storm keeps its public
+SSH route to the fleet for installation and recovery. Public port 22 stays open
+on the fleet.
 
 Each machine creates its own =~/.ssh/fleet_ed25519= key. Storm collects
 the public keys and pins the SSH host keys over its verified connections.
-Each peer can log in as =robert= from its configured IPv4 address. This
-account can use passwordless sudo, so a compromise of one machine can
-affect the entire fleet.
+Each peer can log in as =robert= from its configured IPv4 address (including
+enrolled fleet hosts logging in to storm over Tailscale). This account can use
+passwordless sudo, so a compromise of one machine can affect the fleet and
+storm.
 
-Starting or deleting a worker refreshes the peer list on running machines.
-To repeat this after a manual install or a connection failure, run
+Starting or deleting a worker refreshes the peer list on running machines and
+on storm. To repeat this after a manual install or a connection failure, run
 =just ssh-config= and then =just fleet peers= from storm. This preserves
 unrelated entries in =~/.ssh/authorized_keys=.
 
 Home Manager generates =~/.config/all-my-agents/config.yaml= on every fleet
-host from =nix/fleet.json=, listing the other fleet hosts under =machines:=
-(plus =routines:= on =agent-1=). This lets =ama agent ... --machine HOST= and
-=ama wait ... --machine HOST= reach running peers over =~/.ssh/fleet-peers=.
-Fleet hosts have no SSH access to storm or the laptops, so the config omits
-those non-fleet machines.
+host from =nix/fleet.json=, listing the other fleet hosts plus =storm= under
+=machines:= (and =routines:= on =agent-1=). This lets =ama agent ... --machine
+HOST= and =ama wait ... --machine HOST= reach running peers and storm over
+=~/.ssh/fleet-peers=. Fleet NixOS config also sets =AMA_URL= to
+=https://storm.taileff843.ts.net:8443= so dashboard CLI commands (=ama agents=,
+=ama notes=, =ama logs=, =ama status=) reach storm over Tailscale. Laptops stay
+out of the fleet config because fleet hosts have no SSH access to them.
 
 Per-worker SSH files (=~/.ssh/agent-fleet-agent-*.conf=) inherit the normal
 SSH multiplexing settings on storm. Deleting or recreating a Hyper worker exits

@@ -11,12 +11,60 @@ servers=$(hcloud server list --selector fleet=agent-fleet -o json | jq -r --slur
     .[] | select(.status == "running" and $fleet[0][.name]) |
     select(.labels.managed_by == (if $fleet[0][.name].role == "hyper" then "hyper-worker" else "opentofu" end)) |
     [.name, .public_net.ipv4.ip] | @tsv' | sort)
-[[ -n $servers ]] || exit 0
+
+# An OpenSSH Ed25519 public key encodes to 68 base64 characters.
+key='^[A-Za-z0-9+/]{68}$'
+
+storm_tail_ip=-
+storm_hostkey=
+if [[ $(hostname) == storm ]]; then
+    storm_tail_ip=$(tailscale status --json | jq -er '
+        if .BackendState == "Running" and .MagicDNSSuffix == "taileff843.ts.net"
+        then .Self.TailscaleIPs[0] else "-" end')
+    [[ $storm_tail_ip == - || $storm_tail_ip =~ ^100\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
+    if [[ $storm_tail_ip != - ]]; then
+        storm_hostkey=$(cut -d' ' -f2 "${FLEET_CONTROLLER_HOST_KEY:-/etc/ssh/ssh_host_ed25519_key.pub}")
+        if [[ ! $storm_hostkey =~ $key ]]; then
+            echo "Unexpected SSH host key on storm" >&2
+            exit 1
+        fi
+    fi
+fi
+
+update_storm_authorized_keys() {
+    [[ $(hostname) == storm ]] || return 0
+    echo "Updating SSH peers on storm"
+    (
+        set -euo pipefail
+        umask 077
+        mkdir -p "$HOME/.ssh"
+        cd "$HOME/.ssh"
+        tmp=$(mktemp -d .peers.XXXXXXXX)
+        trap 'rm -rf "$tmp"' EXIT
+        touch "$tmp/authorized_keys"
+        if [[ -e authorized_keys ]]; then
+            awk '!/ agent-fleet-peer:agent-[0-9]+$/' authorized_keys > "$tmp/authorized_keys"
+        fi
+        if [[ $storm_tail_ip != - ]]; then
+            local entry peer _ip tail_ip userkey _hostkey
+            for entry in "${peers[@]}"; do
+                read -r peer _ip tail_ip userkey _hostkey <<<"$entry"
+                [[ $tail_ip != - ]] || continue
+                echo "from=\"$tail_ip\" ssh-ed25519 $userkey agent-fleet-peer:$peer" >> "$tmp/authorized_keys"
+            done
+        fi
+        mv "$tmp/authorized_keys" authorized_keys
+    )
+}
 
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ControlPath=none -o StrictHostKeyChecking=yes)
 hosts=()
 peers=()
 declare -A tail_ips
+if [[ -z $servers ]]; then
+    update_storm_authorized_keys
+    exit 0
+fi
 while read -r host ip; do
     [[ $host =~ ^agent-[0-9]+$ && $ip =~ ^[0-9.]+$ ]]
     if ! ssh -G -T "$host" | grep -Fx "hostname $ip" >/dev/null; then
@@ -40,8 +88,6 @@ tailscale status --json | jq -er '
 REMOTE
     )
     mapfile -t fields <<<"$keys"
-    # An OpenSSH Ed25519 public key encodes to 68 base64 characters.
-    key='^[A-Za-z0-9+/]{68}$'
     if [[ ${#fields[@]} != 4 || ${fields[0]} != "$host" || ! ${fields[1]} =~ $key || ! ${fields[2]} =~ $key ]]; then
         echo "Unexpected identity from $host" >&2
         exit 1
@@ -52,10 +98,14 @@ REMOTE
     peers+=("$host $ip ${fields[3]} ${fields[1]} ${fields[2]}")
 done <<<"$servers"
 
+update_storm_authorized_keys
+
 for host in "${hosts[@]}"; do
     echo "Updating SSH peers on $host"
     {
         printf 'local_tail_ip=%q\n' "${tail_ips[$host]}"
+        printf 'storm_tail_ip=%q\n' "$storm_tail_ip"
+        printf 'storm_hostkey=%q\n' "$storm_hostkey"
         cat <<'REMOTE'
 set -euo pipefail
 umask 077
@@ -89,6 +139,18 @@ REMOTE
         printf '%s\n' "${peers[@]}"
         cat <<'REMOTE'
 PEERS
+if [[ $local_tail_ip != - && $storm_tail_ip != - ]]; then
+    echo "$storm_tail_ip ssh-ed25519 $storm_hostkey" >> "$tmp/fleet-known_hosts"
+    cat >> "$tmp/fleet-peers" <<CONFIG
+Host storm
+    HostName $storm_tail_ip
+    User robert
+    IdentityFile ~/.ssh/fleet_ed25519
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+    UserKnownHostsFile ~/.ssh/fleet-known_hosts
+CONFIG
+fi
 mv "$tmp"/{authorized_keys,fleet-known_hosts,fleet-peers} .
 if ! grep -Fxq 'Include fleet-peers' config 2>/dev/null; then
     printf 'Include fleet-peers\n\n' > "$tmp/config"

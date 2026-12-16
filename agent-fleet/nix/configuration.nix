@@ -211,7 +211,12 @@ in
 
   # The session of `ama agent start` in a shell here: the one that the
   # dashboards follow on this machine. Without it, the session is "default".
-  environment.sessionVariables.AMA_SESSION = config.networking.hostName;
+  # AMA_URL points dashboard CLI commands (`ama agents`, `ama notes`, `ama logs`,
+  # `ama status`) at storm's tailnet-only dashboard.
+  environment.sessionVariables = {
+    AMA_SESSION = config.networking.hostName;
+    AMA_URL = "https://storm.taileff843.ts.net:8443";
+  };
 
   environment.systemPackages =
     with pkgs;
