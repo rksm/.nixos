@@ -21,6 +21,29 @@
         "type": "github"
       }
     },
+    "ai-talk": {
+      "inputs": {
+        "caramel-2-linux": [
+          "caramel-2-linux"
+        ],
+        "nixpkgs": [
+          "nixpkgs-ai"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797441698,
+        "narHash": "sha256-UBU51ErvaD+JBTr/ucNpEavzHLTTRsMiTts/PEw+rtc=",
+        "owner": "rksm",
+        "repo": "ai-talk",
+        "rev": "5917170e1a69019702045cc45faeaa00af489e2c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rksm",
+        "repo": "ai-talk",
+        "type": "github"
+      }
+    },
     "all-my-agents": {
       "inputs": {
         "llm-agents": "llm-agents",
@@ -680,6 +703,7 @@
     "root": {
       "inputs": {
         "ai-quotas": "ai-quotas",
+        "ai-talk": "ai-talk",
         "all-my-agents": "all-my-agents",
         "ast-outline": "ast-outline",
         "caramel-2-linux": "caramel-2-linux",

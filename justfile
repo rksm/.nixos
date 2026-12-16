@@ -161,7 +161,7 @@ update-ai:
         commit_message="linux: update ai"
     fi
 
-    nix flake update ai-quotas all-my-agents ast-outline caramel-2-linux herdr-nix hex skillshare-nix
+    nix flake update ai-quotas ai-talk all-my-agents ast-outline caramel-2-linux herdr-nix hex skillshare-nix
     # The macOS lock keeps its own copy of the root pins. Copy them over.
     (cd macos && nix flake update linux)
     just check-codex-fork-cache

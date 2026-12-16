@@ -48,6 +48,11 @@
       url = "github:rksm/ai-quotas";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    ai-talk = {
+      url = "github:rksm/ai-talk";
+      inputs.nixpkgs.follows = "nixpkgs-ai";
+      inputs.caramel-2-linux.follows = "caramel-2-linux";
+    };
     # A private repo, so fetch it over SSH with my GitHub key. It keeps its own
     # nixpkgs: the executable contains the Bun that its tests ran with.
     all-my-agents.url = "git+ssh://git@github.com/rksm/all-my-agents";
@@ -124,6 +129,7 @@
         omnisession = inputs.all-my-agents.packages.${system}.omnisession;
         flux-reconciler = flux-reconciler.packages.${system}.default;
         worktrunk = worktrunk-nix.packages.${system}.default;
+        ai-talk = inputs.ai-talk.packages.${system}.default;
         inherit
           agent-browser
           fastmail-cli

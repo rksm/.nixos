@@ -98,6 +98,7 @@
     skillshare
     ast-outline
     ai-quotas
+    ai-talk
     worktrunk
 
     vale # prose linter
