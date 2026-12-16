@@ -28,11 +28,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797415381,
-        "narHash": "sha256-pDm19XRnPs9g3crhA1MoSKPvCr3E+ADgbJW7modT8RM=",
+        "lastModified": 1797416942,
+        "narHash": "sha256-U16xnB+XIMGEfj7pOEWKJVYq54aFGMBfXLT1TEqwofc=",
         "ref": "refs/heads/main",
-        "rev": "5e5f8b03a91b82b272118c6328809ebf9ca85581",
-        "revCount": 2826,
+        "rev": "149e8c24d2e4daebb4cb868299630e28682494d1",
+        "revCount": 2830,
         "type": "git",
         "url": "ssh://git@github.com/rksm/all-my-agents"
       },
@@ -1114,16 +1114,16 @@
     "telegram-mcp": {
       "flake": false,
       "locked": {
-        "lastModified": 1797407687,
-        "narHash": "sha256-zD9PIvPPyZJAFsjhBEbewPnGJPvj3DyZfYF+Cvyr4YE=",
+        "lastModified": 1797420973,
+        "narHash": "sha256-UXTnRh9Og0GWO6J0LUIIR6nKTZLUrbCFTPjIyXb3Vls=",
         "owner": "chigwell",
         "repo": "telegram-mcp",
-        "rev": "ec83beca1c3da8434509710f6fb4037a0a70357e",
+        "rev": "36a598f5abd11036e186bf04ba63a2981d9874d1",
         "type": "github"
       },
       "original": {
         "owner": "chigwell",
-        "ref": "v3.5.30",
+        "ref": "v3.5.33",
         "repo": "telegram-mcp",
         "type": "github"
       }
