@@ -54,6 +54,18 @@ in
   services.tailscale.enable = true;
   # Compressed in-RAM swap absorbs short memory spikes before earlyoom kills a build process.
   zramSwap.enable = true;
+  # A virtual camera, as on storm (/dev/video1, "OBS Cam"): browser tests feed
+  # their picture through it, such as the Meet rig of hyper.video.
+  boot.extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];
+  boot.kernelModules = [ "v4l2loopback" ];
+  boot.extraModprobeConfig = ''
+    options v4l2loopback devices=1 video_nr=1 card_label="OBS Cam" exclusive_caps=1
+  '';
+  # A server has no seat that would give robert's processes the camera, and an
+  # agent keeps the groups of its start, so the camera is open to every user.
+  services.udev.extraRules = ''
+    SUBSYSTEM=="video4linux", ATTR{name}=="OBS Cam", MODE="0666"
+  '';
   # Without earlyoom, the kernel's OOM killer can take 15+ minutes to act while thrashing and
   # dropping SSH and Tailscale. earlyoom kills the largest process before that happens.
   services.earlyoom.enable = true;
