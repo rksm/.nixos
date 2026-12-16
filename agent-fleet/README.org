@@ -35,14 +35,14 @@ regenerate the file manually.
 
 * SSH between machines
 
-From any running fleet machine, use =ssh agent-5= or =ssh storm= to connect to
-another machine. All fleet hosts and storm run OpenSSH with public keys.
-Password and keyboard-interactive authentication are disabled. The Tailscale
-SSH server stays off.
+From any running fleet machine, use =ssh agent-5=, =ssh storm=, or =ssh tuxedo=
+to connect to another machine. All fleet hosts, storm, and tuxedo run OpenSSH
+with public keys. Password and keyboard-interactive authentication are disabled.
+The Tailscale SSH server stays off.
 
 When both machines have joined the tailnet, =just fleet peers= configures
-their SSH aliases to use Tailscale IPv4. Access from fleet hosts to storm
-uses Tailscale IPv4 only, once both ends are enrolled. All fleet hosts
+their SSH aliases to use Tailscale IPv4. Access from fleet hosts to storm and
+tuxedo uses Tailscale IPv4 only, once both ends are enrolled. All fleet hosts
 (=agent-1=..=agent-10=) use the =agent-fleet-private= Hetzner firewall (only
 UDP 41641 for direct WireGuard peer connections, zero public TCP ports) and
 accept SSH and Syncthing only over Tailscale. Fresh =nixos-anywhere= installs
@@ -57,23 +57,27 @@ recover through the Hetzner web VNC console or temporarily attach the
 Each machine creates its own =~/.ssh/fleet_ed25519= key. Storm collects
 the public keys and pins the SSH host keys over its verified connections.
 Each peer can log in as =robert= from its configured IPv4 address (including
-enrolled fleet hosts logging in to storm over Tailscale). This account can use
-passwordless sudo, so a compromise of one machine can affect the fleet and
-storm.
+enrolled fleet hosts logging in to storm and tuxedo over Tailscale). This
+account can use passwordless sudo, so a compromise of one machine can affect
+the fleet, storm, and tuxedo.
 
-Starting or deleting a worker refreshes the peer list on running machines and
-on storm. To repeat this after a manual install or a connection failure, run
-=just fleet peers= from storm. It refreshes storm's aliases first and
-preserves unrelated entries in =~/.ssh/authorized_keys=.
+Starting or deleting a worker refreshes the peer list on running machines,
+storm, and tuxedo (when tuxedo is online on Tailscale; if tuxedo is asleep or
+unreachable, =just fleet peers= warns, keeps the cached =Host tuxedo= alias on
+the fleet, and refreshes tuxedo's =~/.ssh/authorized_keys= on the next run
+while tuxedo is online). To repeat this after a manual install or a connection
+failure, run =just fleet peers= from storm. It refreshes storm's aliases first
+and preserves unrelated entries in =~/.ssh/authorized_keys=.
 
 Home Manager generates =~/.config/all-my-agents/config.yaml= on every fleet
-host from =nix/fleet.json=, listing the other fleet hosts plus =storm= under
-=machines:= (and =routines:= on =agent-1=). This lets =ama agent ... --machine
-HOST= and =ama wait ... --machine HOST= reach running peers and storm over
-=~/.ssh/fleet-peers=. Fleet NixOS config also sets =AMA_URL= to
-=https://storm.taileff843.ts.net:8443= so dashboard CLI commands (=ama agents=,
-=ama notes=, =ama logs=, =ama status=) reach storm over Tailscale. Laptops stay
-out of the fleet config because fleet hosts have no SSH access to them.
+host from =nix/fleet.json=, listing the other fleet hosts plus =storm= and
+=tuxedo= under =machines:= (and =routines:= on =agent-1=). This lets
+=ama agent ... --machine HOST= and =ama wait ... --machine HOST= reach running
+peers, storm, and tuxedo over =~/.ssh/fleet-peers=. Fleet NixOS config also
+sets =AMA_URL= to =https://storm.taileff843.ts.net:8443= so dashboard CLI
+commands (=ama agents=, =ama notes=, =ama logs=, =ama status=) reach storm over
+Tailscale. Other laptops (such as =airy=) stay out of the fleet config because
+fleet hosts have no SSH access to them.
 
 Per-worker SSH files (=~/.ssh/agent-fleet-agent-*.conf=) inherit the normal
 SSH multiplexing settings on storm. Deleting or recreating a Hyper worker exits

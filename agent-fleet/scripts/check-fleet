@@ -66,11 +66,25 @@ if [[ $1 == -G ]]; then
 fi
 if [[ ${!#} == bash ]]; then
     host=${@: -2:1}
+    if [[ $host == tuxedo && -e $HOME/tuxedo-offline ]]; then
+        exit 255
+    fi
     export HOME="$HOME/$host"
     hostname() { basename "$HOME"; }
-    sudo() { cut -d' ' -f2 fleet_ed25519.pub; }
+    sudo() {
+        if [[ $(basename "$HOME") == tuxedo ]]; then
+            cut -d' ' -f2 "$HOME/host_ed25519.pub"
+        else
+            cut -d' ' -f2 fleet_ed25519.pub
+        fi
+    }
     tailscale() {
-        local number=${HOME##*-}
+        local name=$(basename "$HOME")
+        if [[ $name == tuxedo ]]; then
+            echo '{"BackendState":"Running","MagicDNSSuffix":"taileff843.ts.net","Self":{"TailscaleIPs":["100.64.0.88"]}}'
+            return
+        fi
+        local number=${name##*-}
         if [[ $number == 5 && ! -e $HOME/enrolled ]]; then
             echo '{"BackendState":"NeedsLogin"}'
         else
@@ -91,7 +105,9 @@ esac
 STUB
 cat > "$temp/tailscale" <<'STUB'
 #!/usr/bin/env bash
-cat <<'JSON'
+tuxedo_online=false
+if [[ -e $HOME/tuxedo/host_ed25519.pub && ! -e $HOME/tuxedo-offline ]]; then tuxedo_online=true; fi
+cat <<JSON
 {
   "BackendState": "Running",
   "MagicDNSSuffix": "taileff843.ts.net",
@@ -103,7 +119,8 @@ cat <<'JSON'
     "k4": {"HostName": "agent-4", "Online": true, "TailscaleIPs": ["100.64.0.4"]},
     "k5": {"HostName": "agent-5", "Online": true, "TailscaleIPs": ["100.64.0.5"]},
     "k6": {"HostName": "agent-6", "Online": true, "TailscaleIPs": ["100.64.0.6"]},
-    "k10": {"HostName": "agent-10", "Online": true, "TailscaleIPs": ["100.64.0.10"]}
+    "k10": {"HostName": "agent-10", "Online": true, "TailscaleIPs": ["100.64.0.10"]},
+    "kt": {"HostName": "tuxedo", "Online": $tuxedo_online, "TailscaleIPs": ["100.64.0.88"]}
   }
 }
 JSON
@@ -168,26 +185,37 @@ cat > "$temp/servers" <<'SERVERS'
   {"name":"agent-5","status":"running","labels":{"managed_by":"hyper-worker"},"public_net":{"ipv4":{"ip":"192.0.2.5"}}}
 ]
 SERVERS
-mkdir -p "$temp/agent-1/.ssh"
+mkdir -p "$temp/agent-1/.ssh" "$temp/tuxedo/.ssh"
+ssh-keygen -q -t ed25519 -N '' -f "$temp/tuxedo/host_ed25519"
+tuxedo_hostkey=$(cut -d' ' -f2 "$temp/tuxedo/host_ed25519.pub")
 auth="$temp/agent-1/.ssh/authorized_keys"
 storm_auth="$HOME/.ssh/authorized_keys"
+tuxedo_auth="$temp/tuxedo/.ssh/authorized_keys"
 echo "unrelated" > "$auth"
 echo "storm-unrelated" > "$storm_auth"
+echo "tuxedo-unrelated" > "$tuxedo_auth"
 ./scripts/fleet peers
 ./scripts/fleet peers
 test "$(grep -c ' agent-fleet-peer:agent-5$' "$auth")" = 1
 grep -q '^from="192.0.2.5" ' "$auth"
 grep -Fxq 'Host agent-1' "$temp/agent-5/.ssh/fleet-peers"
 grep -Fxq '    HostName 192.0.2.1' "$temp/agent-5/.ssh/fleet-peers"
-# agent-1 is on Tailscale so it gets Host storm; agent-5 is not enrolled yet so it does not.
+# agent-1 is on Tailscale so it gets Host storm and Host tuxedo; agent-5 is not enrolled yet so it gets neither.
 grep -Fxq 'Host storm' "$temp/agent-1/.ssh/fleet-peers"
 grep -Fxq '    HostName 100.64.0.99' "$temp/agent-1/.ssh/fleet-peers"
 grep -Fxq "100.64.0.99 ssh-ed25519 $storm_hostkey" "$temp/agent-1/.ssh/fleet-known_hosts"
+grep -Fxq 'Host tuxedo' "$temp/agent-1/.ssh/fleet-peers"
+grep -Fxq '    HostName 100.64.0.88' "$temp/agent-1/.ssh/fleet-peers"
+grep -Fxq "100.64.0.88 ssh-ed25519 $tuxedo_hostkey" "$temp/agent-1/.ssh/fleet-known_hosts"
 if grep -Fxq 'Host storm' "$temp/agent-5/.ssh/fleet-peers"; then exit 1; fi
+if grep -Fxq 'Host tuxedo' "$temp/agent-5/.ssh/fleet-peers"; then exit 1; fi
 test "$(grep -c ' agent-fleet-peer:agent-1$' "$storm_auth")" = 1
 grep -q '^from="100.64.0.1" .* agent-fleet-peer:agent-1$' "$storm_auth"
 if grep -q ' agent-fleet-peer:agent-5$' "$storm_auth"; then exit 1; fi
-# Enrolling agent-5 switches peer SSH to Tailscale and grants agent-5 access to storm.
+test "$(grep -c ' agent-fleet-peer:agent-1$' "$tuxedo_auth")" = 1
+grep -q '^from="100.64.0.1" .* agent-fleet-peer:agent-1$' "$tuxedo_auth"
+if grep -q ' agent-fleet-peer:agent-5$' "$tuxedo_auth"; then exit 1; fi
+# Enrolling agent-5 switches peer SSH to Tailscale and grants agent-5 access to storm and tuxedo.
 touch "$temp/agent-5/enrolled"
 ./scripts/fleet peers
 grep -Fq 'from="100.64.0.5" ' "$auth"
@@ -196,19 +224,28 @@ grep -Fq '100.64.0.1 ssh-ed25519 ' "$temp/agent-5/.ssh/fleet-known_hosts"
 grep -Fxq 'Host storm' "$temp/agent-5/.ssh/fleet-peers"
 grep -Fxq '    HostName 100.64.0.99' "$temp/agent-5/.ssh/fleet-peers"
 grep -Fxq "100.64.0.99 ssh-ed25519 $storm_hostkey" "$temp/agent-5/.ssh/fleet-known_hosts"
+grep -Fxq 'Host tuxedo' "$temp/agent-5/.ssh/fleet-peers"
+grep -Fxq '    HostName 100.64.0.88' "$temp/agent-5/.ssh/fleet-peers"
+grep -Fxq "100.64.0.88 ssh-ed25519 $tuxedo_hostkey" "$temp/agent-5/.ssh/fleet-known_hosts"
 grep -q '^from="100.64.0.5" .* agent-fleet-peer:agent-5$' "$storm_auth"
-# Powering off agent-5 revokes it from both agent-1 and storm while keeping storm on agent-1.
+grep -q '^from="100.64.0.5" .* agent-fleet-peer:agent-5$' "$tuxedo_auth"
+# If tuxedo is offline when agent-5 powers off, peers still succeeds and agent-1 keeps cached Host tuxedo.
+touch "$HOME/tuxedo-offline"
 sed -i 's/"agent-5","status":"running"/"agent-5","status":"off"/' "$temp/servers"
 ./scripts/fleet peers
 test "$(cat "$auth")" = unrelated
 if grep -Fxq 'Host agent-5' "$temp/agent-1/.ssh/fleet-peers"; then exit 1; fi
 grep -Fxq 'Host storm' "$temp/agent-1/.ssh/fleet-peers"
+grep -Fxq 'Host tuxedo' "$temp/agent-1/.ssh/fleet-peers"
+grep -Fxq "100.64.0.88 ssh-ed25519 $tuxedo_hostkey" "$temp/agent-1/.ssh/fleet-known_hosts"
 if grep -q ' agent-fleet-peer:agent-5$' "$storm_auth"; then exit 1; fi
 grep -q '^from="100.64.0.1" .* agent-fleet-peer:agent-1$' "$storm_auth"
-# Retiring all fleet hosts prunes all fleet keys from storm while keeping unrelated entries.
+# Once tuxedo is back online and all fleet hosts retire, fleet keys are pruned from both storm and tuxedo.
+rm -f "$HOME/tuxedo-offline"
 echo '[]' > "$temp/servers"
 ./scripts/fleet peers
 test "$(cat "$storm_auth")" = storm-unrelated
+test "$(cat "$tuxedo_auth")" = tuxedo-unrelated
 rm -f "$temp/hostname"
 unset FLEET_CONTROLLER_HOST_KEY
 

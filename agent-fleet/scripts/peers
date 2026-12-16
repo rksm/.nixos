@@ -18,16 +18,65 @@ key='^[A-Za-z0-9+/]{68}$'
 
 storm_tail_ip=-
 storm_hostkey=
+tuxedo_tail_ip=-
+tuxedo_hostkey=
+tuxedo_reachable=0
+tuxedo_peer_file="$HOME/.ssh/agent-fleet-tuxedo.peer"
+ssh_opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ControlPath=none -o StrictHostKeyChecking=yes)
 if [[ $(hostname) == storm ]]; then
-    storm_tail_ip=$(tailscale status --json | jq -er '
+    ts_status=$(tailscale status --json)
+    storm_tail_ip=$(jq -er '
         if .BackendState == "Running" and .MagicDNSSuffix == "taileff843.ts.net"
-        then .Self.TailscaleIPs[0] else "-" end')
+        then .Self.TailscaleIPs[0] else "-" end' <<<"$ts_status")
     [[ $storm_tail_ip == - || $storm_tail_ip =~ ^100\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]
     if [[ $storm_tail_ip != - ]]; then
         storm_hostkey=$(cut -d' ' -f2 "${FLEET_CONTROLLER_HOST_KEY:-/etc/ssh/ssh_host_ed25519_key.pub}")
         if [[ ! $storm_hostkey =~ $key ]]; then
             echo "Unexpected SSH host key on storm" >&2
             exit 1
+        fi
+        tuxedo_online_ip=$(jq -r '
+            (.Peer // {} | to_entries | map(.value) | map(select(
+                .HostName == "tuxedo"
+                and .Online == true
+                and ((.TailscaleIPs[0] // "") | test("^100\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$"))
+            ))) as $online
+            | if ($online | length) == 1 then $online[0].TailscaleIPs[0] else "-" end
+        ' <<<"$ts_status")
+        if [[ $tuxedo_online_ip != - ]]; then
+            if tuxedo_keys=$(ssh -o BatchMode=yes -o ConnectTimeout=5 -o ControlPath=none -o StrictHostKeyChecking=yes tuxedo bash <<'REMOTE'
+set -eu
+hostname
+sudo -n cut -d' ' -f2 /etc/ssh/ssh_host_ed25519_key.pub
+tailscale status --json | jq -er '
+    if .BackendState == "Running" and .MagicDNSSuffix == "taileff843.ts.net"
+    then .Self.TailscaleIPs[0] else "-" end'
+REMOTE
+            ); then
+                mapfile -t tfields <<<"$tuxedo_keys"
+                if [[ ${#tfields[@]} == 3 && ${tfields[0]} == tuxedo && ${tfields[1]} =~ $key && ${tfields[2]} == "$tuxedo_online_ip" ]]; then
+                    tuxedo_tail_ip=${tfields[2]}
+                    tuxedo_hostkey=${tfields[1]}
+                    tuxedo_reachable=1
+                    (
+                        umask 077
+                        mkdir -p "$HOME/.ssh"
+                        printf '%s %s\n' "$tuxedo_tail_ip" "$tuxedo_hostkey" > "$tuxedo_peer_file.new"
+                        mv "$tuxedo_peer_file.new" "$tuxedo_peer_file"
+                    )
+                else
+                    echo "Warning: unexpected identity from tuxedo; skipping tuxedo update." >&2
+                fi
+            else
+                echo "Warning: tuxedo is unreachable over SSH; skipping tuxedo authorized_keys update." >&2
+            fi
+        fi
+        if [[ $tuxedo_tail_ip == - && -f $tuxedo_peer_file ]]; then
+            read -r cached_ip cached_key < "$tuxedo_peer_file" || true
+            if [[ $cached_ip =~ ^100\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ && $cached_key =~ $key ]]; then
+                tuxedo_tail_ip=$cached_ip
+                tuxedo_hostkey=$cached_key
+            fi
         fi
     fi
 fi
@@ -58,12 +107,42 @@ update_storm_authorized_keys() {
     )
 }
 
-ssh_opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ControlPath=none -o StrictHostKeyChecking=yes)
+update_tuxedo_authorized_keys() {
+    [[ $tuxedo_reachable == 1 ]] || return 0
+    echo "Updating SSH peers on tuxedo"
+    {
+        cat <<'REMOTE'
+set -euo pipefail
+umask 077
+mkdir -p "$HOME/.ssh"
+cd "$HOME/.ssh"
+tmp=$(mktemp -d .peers.XXXXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+touch "$tmp/authorized_keys"
+if [[ -e authorized_keys ]]; then
+    awk '!/ agent-fleet-peer:agent-[0-9]+$/' authorized_keys > "$tmp/authorized_keys"
+fi
+while read -r peer _ip tail_ip userkey _hostkey; do
+    [[ -n $peer && $tail_ip != - ]] || continue
+    echo "from=\"$tail_ip\" ssh-ed25519 $userkey agent-fleet-peer:$peer" >> "$tmp/authorized_keys"
+done <<'PEERS'
+REMOTE
+        if (( ${#peers[@]} > 0 )); then
+            printf '%s\n' "${peers[@]}"
+        fi
+        cat <<'REMOTE'
+PEERS
+mv "$tmp/authorized_keys" authorized_keys
+REMOTE
+    } | ssh -o BatchMode=yes -o ConnectTimeout=5 -o ControlPath=none -o StrictHostKeyChecking=yes tuxedo bash
+}
+
 hosts=()
 peers=()
 declare -A tail_ips
 if [[ -z $servers ]]; then
     update_storm_authorized_keys
+    update_tuxedo_authorized_keys
     exit 0
 fi
 while read -r host ip; do
@@ -106,6 +185,7 @@ REMOTE
 done <<<"$servers"
 
 update_storm_authorized_keys
+update_tuxedo_authorized_keys
 
 for host in "${hosts[@]}"; do
     echo "Updating SSH peers on $host"
@@ -113,6 +193,8 @@ for host in "${hosts[@]}"; do
         printf 'local_tail_ip=%q\n' "${tail_ips[$host]}"
         printf 'storm_tail_ip=%q\n' "$storm_tail_ip"
         printf 'storm_hostkey=%q\n' "$storm_hostkey"
+        printf 'tuxedo_tail_ip=%q\n' "$tuxedo_tail_ip"
+        printf 'tuxedo_hostkey=%q\n' "$tuxedo_hostkey"
         cat <<'REMOTE'
 set -euo pipefail
 umask 077
@@ -151,6 +233,18 @@ if [[ $local_tail_ip != - && $storm_tail_ip != - ]]; then
     cat >> "$tmp/fleet-peers" <<CONFIG
 Host storm
     HostName $storm_tail_ip
+    User robert
+    IdentityFile ~/.ssh/fleet_ed25519
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+    UserKnownHostsFile ~/.ssh/fleet-known_hosts
+CONFIG
+fi
+if [[ $local_tail_ip != - && $tuxedo_tail_ip != - ]]; then
+    echo "$tuxedo_tail_ip ssh-ed25519 $tuxedo_hostkey" >> "$tmp/fleet-known_hosts"
+    cat >> "$tmp/fleet-peers" <<CONFIG
+Host tuxedo
+    HostName $tuxedo_tail_ip
     User robert
     IdentityFile ~/.ssh/fleet_ed25519
     IdentitiesOnly yes
