@@ -2,30 +2,145 @@
 # All SSH paths and field names come from literals below.
 # shellcheck disable=SC2029
 set -euo pipefail
-skills_only=false
-if [[ ${1:-} == --skills ]]; then
-    skills_only=true
-    shift
-fi
+mode=full
+case "${1:-}" in
+    --skills)
+        mode=skills
+        shift
+        ;;
+    --sync)
+        mode=sync
+        shift
+        ;;
+esac
 host=${1:?expected a Hyper worker}
 target_host=${2:-$host}
 [[ $host == agent-[3-5] ]] || exit 2
 
+script_dir=$(cd "$(dirname "$0")" && pwd)
+secrets_dir=$(cd "$script_dir/../../shared/secrets" && pwd)
+read -r -a ssh_cmd <<< "${RSYNC_RSH:-ssh}"
+
 sync_skills() {
     local target
-    for target in .claude .codex .gemini; do
+    for target in .agents .claude .codex .gemini; do
         rsync -a --mkpath "$HOME/projects/ai/skillshare/skills/"{org-mode,technical-writing,rust-best-practices,use-nix} "$target_host":"$target/skills/"
     done
 }
 
-if [[ $skills_only == true ]]; then
-    sync_skills
-    exit 0
+run_remote_with_stdin() {
+    local script
+    script=$(printf '%s\n' "$1" | base64 -w0)
+    "${ssh_cmd[@]}" "$target_host" "bash -c 'eval \"\$(printf %s $script | base64 -d)\"'"
+}
+
+sync_pi() {
+    local openrouter_key="$secrets_dir/openrouter.key"
+    local brave_search_key="$secrets_dir/brave-search.key"
+    test -s "$openrouter_key" && test -s "$brave_search_key"
+    "${ssh_cmd[@]}" "$target_host" \
+        "sudo install -d -m 710 -o root -g users /etc/nixos/shared/secrets"
+    rsync -a --chmod=F600 --chown=robert:users --rsync-path="sudo rsync" \
+        "$openrouter_key" "$brave_search_key" \
+        "$target_host":/etc/nixos/shared/secrets/
+    if [[ -f "$HOME/configs/ai/codex/AGENTS.md" ]]; then
+        rsync -a --mkpath "$HOME/configs/ai/codex/AGENTS.md" "$target_host":.pi/agent/AGENTS.md
+    fi
+    # Sync storm's Pi auth (and any extra providers beyond openrouter) over stdin,
+    # keeping the worker's own openrouter command path from configurePiAuth.
+    local pi_auth="$HOME/.pi/agent/auth.json"
+    if [[ -f "$pi_auth" ]]; then
+        local auth_script
+        auth_script=$(cat <<'REMOTE'
+set -euo pipefail
+mkdir -p ~/.pi/agent
+storm_auth=$(mktemp ~/.pi/agent/auth-storm.json.XXXXXX)
+new_auth=$(mktemp ~/.pi/agent/auth.json.XXXXXX)
+trap 'rm -f "$storm_auth" "$new_auth"' EXIT
+cat > "$storm_auth"
+existing=~/.pi/agent/auth.json
+if [[ ! -f "$existing" ]]; then
+    existing=/dev/null
 fi
+jq -s '
+  (.[0] // {}) as $storm |
+  (.[1] // {}) as $local |
+  ($storm * $local) |
+  if ($local.openrouter? != null) then
+    .openrouter = $local.openrouter
+  elif (.openrouter.key? | type == "string" and test("^!/nix/store/[^ ]+/bin/cat /etc/nixos/shared/secrets/openrouter\\.key$")) then
+    .openrouter.key = "!cat /etc/nixos/shared/secrets/openrouter.key"
+  else
+    .
+  end
+' "$storm_auth" "$existing" > "$new_auth"
+chmod 600 "$new_auth"
+mv "$new_auth" ~/.pi/agent/auth.json
+REMOTE
+)
+        run_remote_with_stdin "$auth_script" < "$pi_auth"
+    fi
+    # Ensure web-search.json is populated right away on first boot (configurePi
+    # skips it when brave-search.key is not seeded yet during nixos-anywhere).
+    "${ssh_cmd[@]}" "$target_host" bash -s <<'REMOTE'
+set -euo pipefail
+key=/etc/nixos/shared/secrets/brave-search.key
+if [[ -r "$key" ]]; then
+    mkdir -p ~/.pi/agent
+    dest=~/.pi/agent/web-search.json
+    tmp=$(mktemp ~/.pi/agent/web-search.json.XXXXXX)
+    trap 'rm -f "$tmp"' EXIT
+    if [[ -f "$dest" ]]; then
+        jq --rawfile k "$key" '.braveApiKey = ($k | gsub("\\s+$"; ""))' "$dest" > "$tmp"
+    else
+        jq -n --rawfile k "$key" '{ braveApiKey: ($k | gsub("\\s+$"; "")) }' > "$tmp"
+    fi
+    chmod 600 "$tmp"
+    mv "$tmp" "$dest"
+fi
+REMOTE
+    # Seed storm's preferred Pi model/provider defaults without clobbering
+    # local settings or packages managed by home-manager.
+    local pi_settings="$HOME/.pi/agent/settings.json"
+    if [[ -f "$pi_settings" ]]; then
+        local settings_script
+        settings_script=$(cat <<'REMOTE'
+set -euo pipefail
+mkdir -p ~/.pi/agent
+defaults=$(mktemp ~/.pi/agent/settings-defaults.json.XXXXXX)
+new_settings=$(mktemp ~/.pi/agent/settings.json.XXXXXX)
+trap 'rm -f "$defaults" "$new_settings"' EXIT
+cat > "$defaults"
+dest=~/.pi/agent/settings.json
+if [[ -f "$dest" ]]; then
+    jq -s '(.[0] // {}) * (.[1] // {})' "$defaults" "$dest" > "$new_settings"
+else
+    cp "$defaults" "$new_settings"
+fi
+chmod 600 "$new_settings"
+mv "$new_settings" "$dest"
+REMOTE
+)
+        jq '{defaultProvider, defaultModel, enabledModels, theme, hideThinkingBlock, extensions} | with_entries(select(.value != null))' \
+            "$pi_settings" | run_remote_with_stdin "$settings_script"
+    fi
+}
+
+case "$mode" in
+    skills)
+        sync_skills
+        exit 0
+        ;;
+    sync)
+        sync_skills
+        sync_pi
+        exit 0
+        ;;
+esac
 
 # Send only runtime credentials through SSH, never through Nix or argv.
 rsync -p --mkpath --rsync-path="sudo rsync" --chmod=F600 \
-    ../shared/secrets/hyper-video-cachix-netrc.key "$host":/etc/nixos/shared/secrets/
+    "$secrets_dir/hyper-video-cachix-netrc.key" "$host":/etc/nixos/shared/secrets/
 # Home Manager owns config.yml. Let gh write both files in a private directory.
 gh auth token --hostname github.com | ssh "$host" '
     set -lx GH_CONFIG_DIR (mktemp -d)
@@ -39,8 +154,9 @@ gh auth token --hostname github.com | ssh "$host" '
 for field in user.name user.email; do
     git config --get "$field" | ssh "$host" "read value; and git config --file ~/.gitconfig $field \"\$value\""
 done
-ssh "$host" 'mkdir -p ~/.claude ~/projects/hyper ~/projects/shuttle'
+ssh "$host" 'mkdir -p ~/.claude ~/.pi/agent ~/projects/hyper ~/projects/shuttle'
 sync_skills
+sync_pi
 # Seed only storm's preferred model. Workspace trust and login state stay local.
 settings=.gemini/antigravity-cli/settings.json
 if [[ -f $HOME/$settings ]]; then

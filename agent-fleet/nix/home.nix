@@ -35,11 +35,11 @@ in
   imports = [
     ../../shared/home/cli-proxy-api.nix
     ../../shared/home/agent-files.nix
+    ../../shared/home/pi.nix
     inputs.all-my-agents.homeManagerModules.default
   ]
   ++ lib.optionals (!isHyper) [
     ../../shared/linux-home/command-line.nix
-    ../../shared/home/pi.nix
     # The reviews run as agents in Herdr panes.
     ../../shared/home/pi-herdr.nix
   ];

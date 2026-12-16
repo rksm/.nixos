@@ -155,13 +155,15 @@ grep -Fq -- '--flake ..#agent-2 --target-host robert@192.0.2.2' "$HOME/switch.lo
 grep -Fq -- "--flake ..#agent-5 --target-host robert@192.0.2.5" "$HOME/switch.log"
 grep -Fq -- "UserKnownHostsFile=$HOME/.ssh/agent-fleet-agent-5.conf.known_hosts -o StrictHostKeyChecking=yes" "$HOME/switch.log"
 
-# Deploying a single Hyper worker syncs netrc, switches NixOS, and refreshes skills across all 3 harnesses.
+# Deploying a single Hyper worker syncs secrets, switches NixOS, and refreshes skills and Pi config.
 : > "$HOME/rsync.log"
 : > "$HOME/switch.log"
 ./scripts/fleet deploy agent-5
 grep -Fq 'hyper-video-cachix-netrc.key robert@192.0.2.5:/etc/nixos/shared/secrets/' "$HOME/rsync.log"
+grep -Fq 'openrouter.key' "$HOME/rsync.log"
+grep -Fq 'brave-search.key' "$HOME/rsync.log"
 grep -Fq -- '--flake ..#agent-5 --target-host robert@192.0.2.5' "$HOME/switch.log"
-for target in .claude .codex .gemini; do
+for target in .agents .claude .codex .gemini; do
     grep -Fq "robert@192.0.2.5:$target/skills/" "$HOME/rsync.log"
 done
 

@@ -463,7 +463,11 @@ _deploy-hyper host:
     #!/usr/bin/env bash
     set -euo pipefail
     netrc_file="../shared/secrets/hyper-video-cachix-netrc.key"
+    openrouter_key="../shared/secrets/openrouter.key"
+    brave_search_key="../shared/secrets/brave-search.key"
     test -f "$netrc_file"
+    test -s "$openrouter_key"
+    test -s "$brave_search_key"
     ip=$(just _hyper-ip {{ host }})
     config="$HOME/.ssh/agent-fleet-{{ host }}.conf"
     known="$config.known_hosts"
@@ -480,6 +484,8 @@ _deploy-hyper host:
         -o UserKnownHostsFile="$known"
         -o StrictHostKeyChecking=yes
     )
+    "${ssh[@]}" "robert@$ip" \
+        "sudo install -d -m 710 -o root -g users /etc/nixos/shared/secrets"
     rsync -p --mkpath \
         --chmod=F600 \
         --chown=root:root \
@@ -487,8 +493,16 @@ _deploy-hyper host:
         -e "${ssh[*]}" \
         "$netrc_file" \
         "robert@$ip:/etc/nixos/shared/secrets/"
+    rsync -a \
+        --chmod=F600 \
+        --chown=robert:users \
+        --rsync-path="sudo rsync" \
+        -e "${ssh[*]}" \
+        "$openrouter_key" \
+        "$brave_search_key" \
+        "robert@$ip:/etc/nixos/shared/secrets/"
     just _switch {{ host }}
-    RSYNC_RSH="${ssh[*]}" ./scripts/seed-hyper --skills {{ host }} "robert@$ip"
+    RSYNC_RSH="${ssh[*]}" ./scripts/seed-hyper --sync {{ host }} "robert@$ip"
 
 # Install or refresh the agent hooks for Herdr and RTK.
 ensure-agent-hooks host="":

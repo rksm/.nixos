@@ -18,6 +18,8 @@ config="$HOME/.ssh/agent-fleet-$host.conf"
 known="$config.known_hosts"
 identity=$(realpath ../shared/secrets/agent-fleet-ssh.key)
 netrc=../shared/secrets/hyper-video-cachix-netrc.key
+openrouter_key=../shared/secrets/openrouter.key
+brave_search_key=../shared/secrets/brave-search.key
 projects="$HOME/projects"
 repos=(hyper/hyper-flow hyper/cc-lab/main shuttle/hyper.video-3)
 
@@ -121,7 +123,8 @@ case "$*" in
         ;;
     "delete --discard") delete_worker; exec ./scripts/peers ;;
     start)
-        test -s "$identity" && test -s "$netrc" || fail "Missing fleet key or Hyper Cachix netrc"
+        test -s "$identity" && test -s "$netrc" && test -s "$openrouter_key" && test -s "$brave_search_key" ||
+            fail "Missing fleet key, Hyper Cachix netrc, OpenRouter key, or Brave Search key"
         gh auth token --hostname github.com >/dev/null
         just ssh-config
         ssh agent-1 'systemctl --user is-active cli-proxy-api'

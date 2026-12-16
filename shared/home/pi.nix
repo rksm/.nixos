@@ -1,5 +1,6 @@
 {
   config,
+  isHyper ? false,
   lib,
   pkgs,
   ...
@@ -54,10 +55,12 @@ in
     source = config.lib.file.mkOutOfStoreSymlink piWebSearchConfig;
   };
 
-  home.file."${lib.removePrefix "${config.home.homeDirectory}/" piAgentDir}/AGENTS.md" = {
-    source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/configs/ai/codex/AGENTS.md";
-    force = true;
-  };
+  home.file."${lib.removePrefix "${config.home.homeDirectory}/" piAgentDir}/AGENTS.md" =
+    lib.mkIf (!isHyper)
+      {
+        source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/configs/ai/codex/AGENTS.md";
+        force = true;
+      };
 
   # Interactive question tool for the grilling skill. It is Pi's example
   # extension, changed to also ask through dialogs in RPC mode, as for agents
@@ -98,14 +101,25 @@ in
       ${pkgs.coreutils}/bin/mkdir -p "${piAgentDir}/extensions"
 
       if [[ ! -r "$brave_search_key" ]]; then
-        echo "Brave Search key is not readable: $brave_search_key" >&2
-        exit 1
-      fi
-      if ! ${pkgs.jq}/bin/jq -eRs 'gsub("\\s+$"; "") | length > 0' \
+        ${
+          if isHyper then
+            ''
+              echo "Skipping Pi web-search.json: $brave_search_key is not seeded yet" >&2
+              has_brave_key=0
+            ''
+          else
+            ''
+              echo "Brave Search key is not readable: $brave_search_key" >&2
+              exit 1
+            ''
+        }
+      elif ! ${pkgs.jq}/bin/jq -eRs 'gsub("\\s+$"; "") | length > 0' \
         "$brave_search_key" > /dev/null
       then
         echo "Brave Search key is empty: $brave_search_key" >&2
         exit 1
+      else
+        has_brave_key=1
       fi
 
       pi_settings_new="$(${pkgs.coreutils}/bin/mktemp "${piAgentDir}/settings.json.XXXXXX")"
@@ -118,22 +132,24 @@ in
 
       ${pkgs.coreutils}/bin/mv "$pi_settings_new" "$pi_settings"
 
-      pi_web_search_new="$(${pkgs.coreutils}/bin/mktemp "${piWebSearchConfig}.XXXXXX")"
-      pi_web_search_source="$pi_web_search"
-      if [[ ! -f "$pi_web_search_source" ]]; then
-        pi_web_search_source="${config.home.homeDirectory}/.pi/web-search.json"
+      if [[ "$has_brave_key" == 1 ]]; then
+        pi_web_search_new="$(${pkgs.coreutils}/bin/mktemp "${piWebSearchConfig}.XXXXXX")"
+        pi_web_search_source="$pi_web_search"
+        if [[ ! -f "$pi_web_search_source" ]]; then
+          pi_web_search_source="${config.home.homeDirectory}/.pi/web-search.json"
+        fi
+        if [[ -f "$pi_web_search_source" ]]; then
+          ${pkgs.jq}/bin/jq --rawfile braveApiKey "$brave_search_key" \
+            '.braveApiKey = ($braveApiKey | gsub("\\s+$"; ""))' \
+            "$pi_web_search_source" > "$pi_web_search_new"
+        else
+          ${pkgs.jq}/bin/jq -n --rawfile braveApiKey "$brave_search_key" \
+            '{ braveApiKey: ($braveApiKey | gsub("\\s+$"; "")) }' \
+            > "$pi_web_search_new"
+        fi
+        ${pkgs.coreutils}/bin/chmod 600 "$pi_web_search_new"
+        ${pkgs.coreutils}/bin/mv "$pi_web_search_new" "$pi_web_search"
       fi
-      if [[ -f "$pi_web_search_source" ]]; then
-        ${pkgs.jq}/bin/jq --rawfile braveApiKey "$brave_search_key" \
-          '.braveApiKey = ($braveApiKey | gsub("\\s+$"; ""))' \
-          "$pi_web_search_source" > "$pi_web_search_new"
-      else
-        ${pkgs.jq}/bin/jq -n --rawfile braveApiKey "$brave_search_key" \
-          '{ braveApiKey: ($braveApiKey | gsub("\\s+$"; "")) }' \
-          > "$pi_web_search_new"
-      fi
-      ${pkgs.coreutils}/bin/chmod 600 "$pi_web_search_new"
-      ${pkgs.coreutils}/bin/mv "$pi_web_search_new" "$pi_web_search"
 
       for package in ${lib.escapeShellArgs piPackages}; do
         PI_CODING_AGENT_DIR="${piAgentDir}" ${pi}/bin/pi install "$package"

@@ -123,10 +123,11 @@ see [[file:~/projects/ai/all-my-agents/docs/deploying.md][~/projects/ai/all-my-a
   shells pin the compilers. The bootstrap fetches Cargo dependencies for
   offline builds. It leaves local edits, external traces, recordings, build
   output and project =.env= files on storm.
-- The worker gets the current GitHub CLI token, Hyper Cachix netrc, and the
-  shared Hyper skills (=org-mode=, =technical-writing=, =rust-best-practices=,
-  =use-nix=) for =.claude=, =.codex=, and =.gemini= over SSH. Anyone with
-  access to the worker can use that token, including for pushes. There is no
+- The worker gets the current GitHub CLI token, Hyper Cachix netrc, Pi
+  OpenRouter/Brave secrets plus storm's Pi auth/defaults, and the shared Hyper
+  skills (=org-mode=, =technical-writing=, =rust-best-practices=, =use-nix=)
+  for =.agents=, =.claude=, =.codex=, and =.gemini= over SSH. Anyone with
+  access to the worker can use those tokens, including for pushes. There is no
   Syncthing or review bot on this host.
 - Agent-1 forwards CLIProxyAPI over SSH to each worker’s loopback port 8317.
   Run =just fleet start agent-3= again after an agent-1 reboot to
