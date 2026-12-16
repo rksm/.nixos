@@ -68,6 +68,13 @@ sync_skills() {
     done
 }
 
+# Robert's own agent rules, as storm has them. Pi reads Codex's file.
+sync_rules() {
+    rsync -a --mkpath "$HOME/configs/ai/claude/CLAUDE.md" "$target_host":.claude/CLAUDE.md
+    rsync -a --mkpath "$HOME/configs/ai/codex/AGENTS.md" "$target_host":.codex/AGENTS.md
+    rsync -a --mkpath "$HOME/configs/ai/codex/AGENTS.md" "$target_host":.pi/agent/AGENTS.md
+}
+
 run_remote_with_stdin() {
     local script
     script=$(printf '%s\n' "$1" | base64 -w0)
@@ -83,9 +90,6 @@ sync_pi() {
     rsync -a --chmod=F600 --chown=robert:users --rsync-path="sudo rsync" \
         "$openrouter_key" "$brave_search_key" \
         "$target_host":/etc/nixos/shared/secrets/
-    if [[ -f "$HOME/configs/ai/codex/AGENTS.md" ]]; then
-        rsync -a --mkpath "$HOME/configs/ai/codex/AGENTS.md" "$target_host":.pi/agent/AGENTS.md
-    fi
     # Sync storm's Pi auth (and any extra providers beyond openrouter) over stdin,
     # keeping the worker's own openrouter command path from configurePiAuth.
     local pi_auth="$HOME/.pi/agent/auth.json"
@@ -173,6 +177,7 @@ case "$mode" in
         ;;
     sync)
         sync_skills
+        sync_rules
         sync_pi
         exit 0
         ;;
@@ -196,6 +201,7 @@ for field in user.name user.email; do
 done
 ssh "$host" 'mkdir -p ~/.claude ~/.pi/agent ~/projects/hyper ~/projects/shuttle'
 sync_skills
+sync_rules
 sync_pi
 # Seed only storm's preferred model. Workspace trust and login state stay local.
 settings=.gemini/antigravity-cli/settings.json
@@ -203,8 +209,6 @@ if [[ -f $HOME/$settings ]]; then
     jq 'if .model then {model} else {} end' "$HOME/$settings" |
         ssh "$host" "if not test -e $settings; install -Dm600 /dev/stdin $settings; end"
 fi
-scp -q "$HOME/configs/ai/codex/AGENTS.md" "$host":.codex/AGENTS.md
-scp -q "$HOME/configs/ai/claude/CLAUDE.md" "$host":.claude/CLAUDE.md
 
 # Populate a temporary checkout first. A retry must never reset a working branch.
 seed() {
