@@ -12,22 +12,22 @@
 }:
 
 let
-  version = "0.2.131";
+  version = "0.2.132";
 
   # Nix system -> upstream asset suffix and SRI hash of the release tarball.
   assets = {
     x86_64-linux = {
       name = "linux-amd64";
-      hash = "sha256-TRW5uJtby756/hzErHcMYAcFu2weRtwDWENDvk0LMFc=";
+      hash = "sha256-CbnV2Hijjy4Fa16f4p4amUu5DwqXvUg/P+fGKDMwVJY=";
     };
     aarch64-linux = {
       name = "linux-arm64";
-      hash = "sha256-/DPPb3/VoZBf1K3OsHhauaGgYFc/jD0RcqgsN5d0EZk=";
+      hash = "sha256-hOWFqYenZHx4JD7+zYprpSHS8Tl6Ka1BGoRSm+jr2pA=";
     };
     # Upstream also ships darwin-amd64, but nixpkgs-unstable dropped x86_64-darwin.
     aarch64-darwin = {
       name = "darwin-arm64";
-      hash = "sha256-m75nnG0D3VhJBmscm1bv9+UFIoJ9/+4cAWmI5LP6cfA=";
+      hash = "sha256-7wLILyOdnxFjBycDFdq1SWbY1sjMNg3SGzWzYVbyhls=";
     };
   };
 
