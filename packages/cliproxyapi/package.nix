@@ -34,6 +34,14 @@ in
 
   vendorHash = "sha256-6+KqDPTFFzgTkSvtsb26kUCwT5N6VfcS7qPDMAdFFQM=";
 
+  # Upstream blocks an account for a model for 12h after one bare 404. The
+  # Antigravity backend sometimes returns a one-off 404 for a model the account
+  # serves, so one blip took Neon away for half a day. Block for 1 minute.
+  # lessismore: upstream tests that use a 404 as a long block fail with this
+  # patch; the build runs only cmd/server tests. Revisit when the patch stops
+  # applying after `just update-ai`, or upstream makes this configurable.
+  patches = [ ./404-cooldown.patch ];
+
   subPackages = [ "cmd/server" ];
 
   ldflags = [

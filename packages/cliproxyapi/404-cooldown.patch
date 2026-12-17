@@ -1,0 +1,26 @@
+diff --git a/sdk/cliproxy/auth/conductor_cooldown.go b/sdk/cliproxy/auth/conductor_cooldown.go
+index 81f1537..41b1b3c 100644
+--- a/sdk/cliproxy/auth/conductor_cooldown.go
++++ b/sdk/cliproxy/auth/conductor_cooldown.go
+@@ -2753,7 +2753,10 @@ func applyCredentialResult(ctx context.Context, auth *Auth, result Result, model
+ 						} else if result.RetryAfter != nil && *result.RetryAfter > 0 {
+ 							state.NextRetryAfter = now.Add(*result.RetryAfter)
+ 						} else {
+-							next := now.Add(12 * time.Hour)
++							// Antigravity sometimes returns a one-off 404 "Requested
++							// entity was not found" for a model the account serves.
++							// Explicit "model not supported" errors keep 12h above.
++							next := now.Add(time.Minute)
+ 							state.NextRetryAfter = next
+ 						}
+ 					case 429:
+@@ -5961,7 +5964,8 @@ func applyAuthFailureWithPolicy(auth *Auth, resultErr *Error, retryAfter *time.D
+ 			} else if retryAfter != nil && *retryAfter > 0 {
+ 				auth.NextRetryAfter = now.Add(*retryAfter)
+ 			} else {
+-				auth.NextRetryAfter = now.Add(12 * time.Hour)
++				// A bare 404 is often transient; see the model-level case 404.
++				auth.NextRetryAfter = now.Add(time.Minute)
+ 			}
+ 		case 429:
+ 			auth.StatusMessage = "quota exhausted"
