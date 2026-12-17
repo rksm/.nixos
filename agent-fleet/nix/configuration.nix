@@ -3,6 +3,7 @@
   inputs,
   isHyper,
   lib,
+  machine,
   modulesPath,
   pkgs,
   ...
@@ -31,8 +32,8 @@ in
     # Links ~/.config/herdr, where the Herdr session of ./roberts-review-bot.nix has its config and its socket.
     ../../shared/linux/herdr.nix
     ./roberts-review-bot.nix
-    ./syncthing.nix
-  ];
+  ]
+  ++ lib.optional (machine == "agent-1") ./syncthing.nix;
 
   boot.loader = {
     efi.canTouchEfiVariables = false;

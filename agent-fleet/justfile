@@ -372,12 +372,12 @@ _sync host:
     telegram_bot_key="/etc/nixos/shared/secrets/telegram-roberts-ai-bot.key"
     test -f "$agent_files_env"
     test -f "$netrc_file"
-    test -f "$syncthing_password"
     test -s "$brave_search_key"
     test -s "$openrouter_key"
     test -s "$review_bot_env"
     test -s "$review_bot_key"
     if [[ "{{ host }}" == "agent-1" ]]; then
+        test -f "$syncthing_password"
         test -s "$fleet_ssh_key"
         test -s "$telegram_bot_key"
     fi
@@ -428,7 +428,6 @@ _sync host:
         --rsync-path="sudo rsync" \
         -e "${ssh[*]}" \
         "$netrc_file" \
-        "$syncthing_password" \
         "robert@$ip:/etc/nixos/shared/secrets/"
     rsync -a \
         --chmod=F600 \
@@ -445,6 +444,8 @@ _sync host:
     # and all-my-agents' routines there the Telegram bot's token for their messages
     # (routines.telegram.token-file in agent-1's config.yaml, nix/home.nix).
     if [[ "{{ host }}" == "agent-1" ]]; then
+        rsync -a --chmod=F600 --chown=root:root --rsync-path="sudo rsync" \
+            -e "${ssh[*]}" "$syncthing_password" "robert@$ip:/etc/nixos/shared/secrets/"
         rsync -a \
             --chmod=F600 \
             --chown=robert:users \
@@ -615,7 +616,7 @@ tailscale-login host="" *args:
 [private]
 _tailscale-login host *args: && ssh-config
     @./scripts/tailscale-login "$@"
-    @just _ssh "$1" sudo systemctl restart tailscale-serve-syncthing.service
+    @if [ "$1" = agent-1 ]; then just _ssh "$1" sudo systemctl restart tailscale-serve-syncthing.service; fi
 
 # Show the Tailscale connection state for the selected hosts.
 tailscale-status host="":
@@ -626,7 +627,7 @@ _tailscale-status host:
     just _ssh {{ host }} sudo tailscale status
 
 # Print the tailnet-only Syncthing web UI addresses for the selected hosts.
-syncthing-ui host="":
+syncthing-ui host="agent-1":
     just _for-hosts _syncthing-ui "$@"
 
 [private]
@@ -668,7 +669,7 @@ _sync-auth host:
         "robert@$ip:.claude/.credentials.json"
 
 # Print the Syncthing device ID for the selected hosts.
-syncthing-id host="":
+syncthing-id host="agent-1":
     just _for-hosts _syncthing-id "$@"
 
 [private]
@@ -687,7 +688,7 @@ _syncthing-id host:
         'syncthing device-id --home="$HOME/.config/syncthing"'
 
 # Show Syncthing progress for the fleet folders.
-sync-status host="":
+sync-status host="agent-1":
     just _for-hosts _sync-status "$@"
 
 [private]

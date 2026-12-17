@@ -45,7 +45,7 @@ their SSH aliases to use Tailscale IPv4. Access from fleet hosts to storm and
 tuxedo uses Tailscale IPv4 only, once both ends are enrolled. All fleet hosts
 (=agent-1=..=agent-14=) use the =agent-fleet-private= Hetzner firewall (only
 UDP 41641 for direct WireGuard peer connections, zero public TCP ports) and
-accept SSH and Syncthing only over Tailscale. Fresh =nixos-anywhere= installs
+accept SSH over Tailscale. Only =agent-1= runs Syncthing, also over Tailscale. Fresh =nixos-anywhere= installs
 temporarily attach the =agent-fleet= bootstrap firewall, auto-join Tailscale
 on first NixOS boot via the encrypted enrollment key (deleting the key file
 immediately), and switch the host to =agent-fleet-private=. Restoring
@@ -243,8 +243,8 @@ just deploy agent-1
 Without =HOST=, =just deploy= (or =just agent-fleet-deploy= and =just fleet
 deploy= from =/etc/nixos=) updates both provisioned OpenTofu hosts and running
 Hyper workers. On review hosts (=agent-1=, =agent-2=), it copies the flake and
-runtime secrets (Hyper Video Cachix netrc, R2 credentials, and Syncthing
-password hash) to =/etc/nixos= with mode =0600=. It then activates the
+runtime secrets to =/etc/nixos= with mode =0600=. Only =agent-1= gets the
+Syncthing password hash. The deploy then activates the
 configuration, refreshes the agent hooks, and publishes the Skillshare skills.
 On running Hyper workers (=agent-3=..=agent-14=), it syncs the Hyper Video
 Cachix netrc, switches NixOS with the pinned host key of each worker, and
@@ -269,13 +269,10 @@ just deploy agent-1
 2. Run =just tf-plan= and check the plan.
 3. Run =just tf-apply=.
 4. Run =just install SERVER_NAME=.
-5. Run =just syncthing-id SERVER_NAME=.
-6. Add the device ID to =/etc/nixos/shared/linux/syncthing.nix= and share the required folders with it.
-7. Apply the local NixOS configuration with =just switch= in =/etc/nixos=.
-8. Wait for the =configs= and =projects/ai= folders to finish syncing with =just sync-status SERVER_NAME=.
-9. Run =just ensure-agent-hooks SERVER_NAME=.
-10. Run =just sync-ai-resources SERVER_NAME=.
-11. Run =just sync-auth SERVER_NAME= if the server needs your Codex and Claude sessions.
+5. Restore the local configs and project trees needed by the host.
+6. Run =just ensure-agent-hooks SERVER_NAME=.
+7. Run =just sync-ai-resources SERVER_NAME=.
+8. Run =just sync-auth SERVER_NAME= if the server needs your Codex and Claude sessions.
 
 All servers use the shared NixOS configuration. Add a host-specific module only after a server needs different behavior.
 
@@ -295,10 +292,11 @@ resources.
 
 * Syncthing and dotfiles
 
-The review servers join these existing Syncthing folders:
+Only =agent-1= joins these Syncthing folders. =agent-2= keeps its own files on disk.
 
 - =~/configs=
 - =~/projects/ai=
+- =~/projects/home=
 - =~/projects/hyper=
 
 Home Manager links the files used by Codex, Claude, Git, Herdr, Vale, Bash, Fish, GnuPG, AWS tools, and npm from =~/configs= into the expected paths.
@@ -311,7 +309,7 @@ Check the remote copy status with:
 just sync-status agent-1
 #+END_SRC
 
-The local NixOS Syncthing module uses =overrideDevices= and =overrideFolders=. Add each fleet device to that module. Changes made only in the Syncthing web UI do not persist.
+The local NixOS Syncthing module uses =overrideDevices= and =overrideFolders=. Changes made only in the Syncthing web UI do not persist.
 
 ** Web UI
 
@@ -366,7 +364,7 @@ burst worker:
   - =tailscale-funnel-roberts-review-bot= is a system service that publishes the webhook at =https://agent-1.taileff843.ts.net:8443/api/github/webhooks=. The tailnet policy must allow Funnel for =agent-1=.
 - On =agent-2=:
   - Runs only =herdr-roberts-review-bot= (=MemoryMax=52G=, =CARGO_HOME=/mnt/agent-2-data/cargo-cache=).
-  - Isolates =~/.config/herdr= locally (symlinking only =config.toml= and =config.hyper-robbot.toml= from =~/configs/herdr=) so Herdr session state never collides with =agent-1= over Syncthing.
+  - Isolates =~/.config/herdr= locally (symlinking only =config.toml= and =config.hyper-robbot.toml= from =~/configs/herdr=).
   - Uses standalone =~/configs/ai/codex/config.agent-2.toml= and =~/configs/ai/claude/settings.agent-2.json=.
 
 =just deploy= copies the App's settings and private key, =shared/secrets/roberts-review-bot.env= and
@@ -388,20 +386,16 @@ warm root snapshot across deletions.
    cd /etc/nixos/agent-fleet && nix develop ..#agent-fleet
    just burst-on debian-12 true
    #+END_SRC
-2. Copy flake/secrets, OAuth credentials, and print its Syncthing device ID:
+2. Copy the flake, runtime secrets and OAuth credentials.
    #+BEGIN_SRC sh
    just sync agent-2
    just sync-auth agent-2
-   just syncthing-id agent-2
    #+END_SRC
-3. Paste the printed ID into =nix/fleet.json= under =agent-2.syncthingId=, then
-   deploy =agent-1= (and rebuild local =storm= with =just switch= in =/etc/nixos=)
-   so existing peers accept =agent-2=.
-4. Wait for Syncthing folders (=configs=, =projects/ai=, =projects/hyper=) to finish
-   syncing on =agent-2= with =just sync-status agent-2=, then run:
-   #+BEGIN_SRC sh
-   just deploy agent-2
-   #+END_SRC
+3. Restore the required local files under =~/configs= and =~/projects=, including
+   the Herdr settings and =~/projects/ai/skillshare=. Syncthing is off on
+   =agent-2=. A warm snapshot from before 2026-12-17 may still start it.
+   Use a snapshot made after the change for future restores.
+4. Run =just deploy agent-2=.
 5. Optionally warm the =hyper.video= Nix dev shell on =agent-2=, then save a
    warmed snapshot and activate burst routing:
    #+BEGIN_SRC sh

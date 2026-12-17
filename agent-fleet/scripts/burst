@@ -398,7 +398,7 @@ stop_worker_services_and_poweroff() {
   fi
 
   if [[ "$mode" == "delete" ]]; then
-    log "Stopping $worker_service and syncthing, and unmounting $worker_mount on $worker_host..."
+    log "Stopping $worker_service and unmounting $worker_mount on $worker_host..."
     {
       printf 'worker_service=%q\n' "$worker_service"
       printf 'worker_mount=%q\n' "$worker_mount"
@@ -715,7 +715,7 @@ cmd_on() {
 Next steps to finish bootstrapping $worker_host before routing reviews:
   1. just sync $worker_host
   2. just sync-auth $worker_host
-  3. Pair/verify Syncthing and run: just deploy $worker_host
+  3. Restore local configs and project trees, then run: just deploy $worker_host
   4. Enable burst routing: just burst-on
   5. Take a warmed snapshot for fast future bursts: just burst-snapshot
 EOF
@@ -728,7 +728,7 @@ EOF
 Next steps:
   1. Run: just install $worker_host
   2. Run: just sync $worker_host && just sync-auth $worker_host
-  3. After Syncthing completes, run: just deploy $worker_host
+  3. Restore local configs and project trees, then run: just deploy $worker_host
   4. Re-run 'just burst-on' to route reviews to $worker_host and 'just burst-snapshot' to save a warm snapshot.
 EOF
     return 0
