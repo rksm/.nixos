@@ -57,6 +57,10 @@ if [[ $1 == -G ]]; then
     echo "hostname 192.0.2.${3#agent-}"
     exit
 fi
+if [[ $* == *" tuxedo python3 - "* ]]; then
+    while [[ $1 != python3 ]]; do shift; done
+    HOME="$HOME/tuxedo" exec "$@"
+fi
 if [[ ${!#} == bash ]]; then
     host=${@: -2:1}
     if [[ $host == tuxedo && -e $HOME/tuxedo-offline ]]; then
@@ -189,8 +193,29 @@ tuxedo_auth="$temp/tuxedo/.ssh/authorized_keys"
 echo "unrelated" > "$auth"
 echo "storm-unrelated" > "$storm_auth"
 echo "tuxedo-unrelated" > "$tuxedo_auth"
+echo 'Host storm' > "$temp/tuxedo/.ssh/config"
+for folder in "$temp" "$temp/tuxedo"; do
+    mkdir -p "$folder/configs/all-my-agents"
+    printf 'machines:\n  # Begin agent-fleet\n  # End agent-fleet\n# keep me\n' > "$folder/configs/all-my-agents/config.linux.yaml"
+done
 ./scripts/fleet peers
 ./scripts/fleet peers
+for folder in "$temp" "$temp/tuxedo"; do
+    dashboard="$folder/configs/all-my-agents/config.linux.yaml"
+    test "$(grep -c '  - {label:' "$dashboard")" = "${#fleet_hosts[@]}"
+    grep -Fxq '# keep me' "$dashboard"
+    for host in "${fleet_hosts[@]}"; do
+        grep -Fxq "  - {label: $host, ssh: $host, session: $host}" "$dashboard"
+    done
+done
+tuxedo_ssh="$temp/tuxedo/.ssh"
+test "$(grep -Fxc 'Include fleet-peers' "$tuxedo_ssh/config")" = 1
+grep -Fxq 'Host storm' "$tuxedo_ssh/config"
+grep -Fxq 'Host agent-1' "$tuxedo_ssh/fleet-peers"
+grep -Fxq '    StrictHostKeyChecking yes' "$tuxedo_ssh/fleet-peers"
+if grep -Eq 'IdentityFile|^Host (agent-5|tuxedo|storm)$' "$tuxedo_ssh/fleet-peers"; then exit 1; fi
+pin=$(cut -d' ' -f2 "$temp/agent-1/.ssh/fleet_ed25519.pub")
+test "$(cat "$tuxedo_ssh/fleet-known_hosts")" = "100.64.0.1 ssh-ed25519 $pin"
 test "$(grep -c ' agent-fleet-peer:agent-5$' "$auth")" = 1
 grep -q '^from="192.0.2.5" ' "$auth"
 grep -Fxq 'Host agent-1' "$temp/agent-5/.ssh/fleet-peers"
@@ -224,6 +249,7 @@ grep -Fxq '    HostName 100.64.0.88' "$temp/agent-5/.ssh/fleet-peers"
 grep -Fxq "100.64.0.88 ssh-ed25519 $tuxedo_hostkey" "$temp/agent-5/.ssh/fleet-known_hosts"
 grep -q '^from="100.64.0.5" .* agent-fleet-peer:agent-5$' "$storm_auth"
 grep -q '^from="100.64.0.5" .* agent-fleet-peer:agent-5$' "$tuxedo_auth"
+grep -Fxq 'Host agent-5' "$tuxedo_ssh/fleet-peers"
 # If tuxedo is offline when agent-5 powers off, peers still succeeds and agent-1 keeps cached Host tuxedo.
 touch "$HOME/tuxedo-offline"
 sed -i 's/"agent-5","status":"running"/"agent-5","status":"off"/' "$temp/servers"
@@ -241,6 +267,8 @@ echo '[]' > "$temp/servers"
 ./scripts/fleet peers
 test "$(cat "$storm_auth")" = storm-unrelated
 test "$(cat "$tuxedo_auth")" = tuxedo-unrelated
+test ! -s "$tuxedo_ssh/fleet-known_hosts"
+test ! -s "$tuxedo_ssh/fleet-peers"
 rm -f "$temp/hostname"
 unset FLEET_CONTROLLER_HOST_KEY
 

@@ -1,0 +1,41 @@
+# Storm and Tuxedo can have different settings even when Syncthing shares
+# their configs. Only replace the fleet rows between the two markers.
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+hosts = sys.argv[1:]
+if not hosts or not all(re.fullmatch(r"agent-[0-9]+", name) for name in hosts):
+    sys.exit("Invalid ama fleet names")
+rows = "".join(f"  - {{label: {h}, ssh: {h}, session: {h}}}\n" for h in hosts)
+folder = Path.home() / "configs/all-my-agents"
+for platform in ("linux", "macos"):
+    path = folder / f"config.{platform}.yaml"
+    if not path.exists():
+        continue
+    path = path.resolve()
+    text = path.read_text()
+    start = "  # Begin agent-fleet\n"
+    end = "  # End agent-fleet\n"
+    if start not in text and end not in text:
+        print(f"No agent-fleet block in {path}, skipping", file=sys.stderr)
+        continue
+    if text.count(start) != 1 or text.count(end) != 1:
+        sys.exit(f"Expected one agent-fleet block in {path}")
+    before, rest = text.split(start)
+    _, after = rest.split(end)
+    updated = before + start + rows + end + after
+    if text == updated:
+        continue
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as tmp:
+        try:
+            tmp.write(updated)
+            tmp.flush()
+            os.fchmod(tmp.fileno(), path.stat().st_mode & 0o777)
+            if path.read_text() != text:
+                sys.exit(f"{path} changed during the peer update")
+            os.replace(tmp.name, path)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)

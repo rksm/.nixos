@@ -54,20 +54,28 @@ with no public TCP ports opened. If Tailscale ever stops answering on a host,
 recover through the Hetzner web VNC console or temporarily attach the
 =agent-fleet= firewall.
 
-Each machine creates its own =~/.ssh/fleet_ed25519= key. Storm collects
+Each worker creates its own =~/.ssh/fleet_ed25519= key. Storm collects
 the public keys and pins the SSH host keys over its verified connections.
 Each peer can log in as =robert= from its configured IPv4 address (including
 enrolled fleet hosts logging in to storm and tuxedo over Tailscale). This
 account can use passwordless sudo, so a compromise of one machine can affect
 the fleet, storm, and tuxedo.
 
-Starting or deleting a worker refreshes the peer list on running machines,
-storm, and tuxedo (when tuxedo is online on Tailscale; if tuxedo is asleep or
-unreachable, =just fleet peers= warns, keeps the cached =Host tuxedo= alias on
-the fleet, and refreshes tuxedo's =~/.ssh/authorized_keys= on the next run
-while tuxedo is online). To repeat this after a manual install or a connection
-failure, run =just fleet peers= from storm. It refreshes storm's aliases first
-and preserves unrelated entries in =~/.ssh/authorized_keys=.
+Starting or deleting a worker runs =just fleet peers= on storm. It refreshes
+the SSH aliases and pinned host keys of the running workers. On tuxedo it
+writes =~/.ssh/fleet-peers= and =~/.ssh/fleet-known_hosts= for workers on
+Tailscale. Tuxedo uses its existing SSH agent to log in. The refresh keeps
+unrelated entries in =~/.ssh/authorized_keys=. If tuxedo is offline, workers
+keep its cached host key. Run =just fleet peers= on storm when tuxedo is back
+to catch up on changes.
+
+The same command reads =nix/fleet.json= and updates the worker rows under
+=machines:= in =~/configs/all-my-agents/config.linux.yaml= and
+=config.macos.yaml= on storm and on tuxedo when online. The two comment
+lines =# Begin agent-fleet= and =# End agent-fleet= each have two leading
+spaces. Put custom rows outside them. The Linux list includes both =storm=
+and =tuxedo=. Each dashboard and CLI skips its own entry when the label,
+SSH target and session all match its host name.
 
 Home Manager generates =~/.config/all-my-agents/config.yaml= on every fleet
 host from =nix/fleet.json=, listing the other fleet hosts plus =storm= and
