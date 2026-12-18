@@ -414,10 +414,6 @@ if systemctl --user cat "$worker_service" >/dev/null 2>&1; then
   fi
 fi
 
-if systemctl cat syncthing.service >/dev/null 2>&1; then
-  sudo systemctl stop syncthing.service || true
-fi
-
 sync
 if mountpoint -q "$worker_mount"; then
   sudo umount "$worker_mount"
