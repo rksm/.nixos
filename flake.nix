@@ -40,7 +40,7 @@
     # A release tag, or a main commit until a release contains it.
     # `just update-worktrunk` moves it forward.
     worktrunk-nix.url = "github:max-sixty/worktrunk/v0.85.1";
-    telegram-mcp.url = "github:chigwell/telegram-mcp/v3.5.33";
+    telegram-mcp.url = "github:chigwell/telegram-mcp/v3.5.35";
     telegram-mcp.flake = false;
     mr-boxington.url = "github:jdx/mr-boxington/v2.2.0";
     mr-boxington.inputs.nixpkgs.follows = "nixpkgs";

@@ -53,11 +53,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797494015,
-        "narHash": "sha256-lbSEjKaYTzSzmDPmiJvS2iFpzFk1uf7QMobavLgNjfc=",
+        "lastModified": 1797580153,
+        "narHash": "sha256-tw9gH/69ESc7rQ0Pnh29Lil4pW5OOssrlPGxJrryyEE=",
         "ref": "refs/heads/main",
-        "rev": "205efd8bcd298b34414b996a7e68eff6457b371c",
-        "revCount": 3025,
+        "rev": "3592b8edd3a12f1edc62b7ef7667fad8ec23eac0",
+        "revCount": 3045,
         "type": "git",
         "url": "ssh://git@github.com/rksm/all-my-agents"
       },
@@ -605,11 +605,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1797484138,
-        "narHash": "sha256-haTAgqYAvsFsKxnlyjUzSDGZiHhM/m+kA44BgQLnKvs=",
+        "lastModified": 1797575222,
+        "narHash": "sha256-1eJ/zJMx6BCLiOOa3lARjYCdCuYdCVzQfoimg0XJK+M=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "4c38182705abbceb60ade2a401c1d912635e3dbc",
+        "rev": "3d6255d718dd9b524da748c34378cb5c4a875e3b",
         "type": "github"
       },
       "original": {
@@ -1034,11 +1034,11 @@
         "nixpkgs": "nixpkgs_8"
       },
       "locked": {
-        "lastModified": 1797056259,
-        "narHash": "sha256-/bKAdCZx9e0eVbSYMDBJ8XtW8tGAKBFPlPb6jPzkh7c=",
+        "lastModified": 1797574462,
+        "narHash": "sha256-kGMpSklYwZA/xe0Pd33GD54eUEhNnv0kROLBPGue340=",
         "owner": "hypervideo",
         "repo": "skillshare-nix",
-        "rev": "57a6e49ddacd909014898288414b2a5792fb95d1",
+        "rev": "a334c4fd3131b5b110a7ff901402db3e68f77373",
         "type": "github"
       },
       "original": {
@@ -1140,16 +1140,16 @@
     "telegram-mcp": {
       "flake": false,
       "locked": {
-        "lastModified": 1797420973,
-        "narHash": "sha256-UXTnRh9Og0GWO6J0LUIIR6nKTZLUrbCFTPjIyXb3Vls=",
+        "lastModified": 1797528829,
+        "narHash": "sha256-ssxxjoY5C43hHz+L4LzTfFcK/SpsCxgeiDK5rqXP9DM=",
         "owner": "chigwell",
         "repo": "telegram-mcp",
-        "rev": "36a598f5abd11036e186bf04ba63a2981d9874d1",
+        "rev": "eb98c004cf012e2aa52c4065bd5d65ec59e8779f",
         "type": "github"
       },
       "original": {
         "owner": "chigwell",
-        "ref": "v3.5.33",
+        "ref": "v3.5.35",
         "repo": "telegram-mcp",
         "type": "github"
       }

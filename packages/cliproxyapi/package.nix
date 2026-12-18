@@ -23,16 +23,16 @@ let
 in
 (buildGoModule.override { go = go_1_26_10; }) (finalAttrs: {
   pname = "cliproxyapi";
-  version = "8.1.29-unstable-2026-12-17";
+  version = "8.1.31-unstable-2026-12-18";
 
   src = fetchFromGitHub {
     owner = "router-for-me";
     repo = "CLIProxyAPI";
-    rev = "c12a09696574d1c87a3ea47906a84027956ffee1";
-    hash = "sha256-uxv87u954y4wP8/cSn24KWME2qQdF2Wx7BfRL9OAy3M=";
+    rev = "cf92723a9f9cdef92c1784aaea79f930b7f2cc11";
+    hash = "sha256-ow+w/5RJaHklMG3tq3SKXtsTxduwCCBhBe8hKLVA1jk=";
   };
 
-  vendorHash = "sha256-6+KqDPTFFzgTkSvtsb26kUCwT5N6VfcS7qPDMAdFFQM=";
+  vendorHash = "sha256-0Z+YLc70yYGHhsEqqLoHCsZe5n9lIFLiRQ+yzejqDfg=";
 
   # Upstream blocks an account for a model for 12h after one bare 404. The
   # Antigravity backend sometimes returns a one-off 404 for a model the account
